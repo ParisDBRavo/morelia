@@ -23,6 +23,7 @@ input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:lin
 input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f2a65a,#8ec5ee 22%,#8ec5ee 66%,#ef7f4d 82%,#1a2248 94%)}
 input::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--ink);border:3px solid #fff}input::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid #fff}
 #fire{background:var(--vino);color:#fff}#fire:hover{background:#96283a}
+#gpu{left:50%;top:96px;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));padding:14px 18px;z-index:5}#gpu p{margin:0 0 10px;font-size:15px}
 #cap{left:16px;bottom:92px;padding:14px 18px 15px;max-width:350px}#cap h2{font-size:24px}#cap p{margin:5px 0 0;font-size:15px}
 #help{position:fixed;right:18px;bottom:84px;max-width:330px;text-align:right;color:#fff;font-size:14px;margin:0;text-shadow:0 1px 3px #000c,0 0 12px #0008;pointer-events:none}
 #street{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:var(--azul);color:#fff;font-weight:600;padding:8px 18px;border-radius:7px;border:2px solid #fff;pointer-events:none;text-align:center}
@@ -37,7 +38,7 @@ dialog{border:0;border-radius:16px;padding:26px 28px;max-width:600px;width:calc(
 <canvas id="c" aria-label="Vista 3D de Morelia" tabindex="0"></canvas><div id="tags"></div>
 <header class="p"><h1>Morelia en 3D</h1><p><span id="count">151,142</span> edificios sobre sus calles reales</p><button id="src" type="button">Datos y límites</button></header>
 <nav class="p" id="modes" aria-label="Modo"><button id="m-fly" type="button" aria-pressed="true">Volar</button><button id="m-walk" type="button" aria-pressed="false">Caminar</button><button id="m-tour" type="button" aria-pressed="false">Recorrido</button></nav>
-<section class="p" id="cap" aria-live="polite" hidden><h2 id="cn"></h2><p id="ct"></p></section><p id="help"></p><div id="street" hidden></div><button id="pad" type="button" hidden>Avanzar</button>
+<section class="p" id="gpu" role="status" hidden><p>Tu navegador está dibujando sin la tarjeta gráfica y por eso va lento. Activa la aceleración por hardware (o por gráficos) en su configuración y vuelve a abrirlo.</p><button type="button" onclick="this.parentNode.hidden=true">Entendido</button></section><section class="p" id="cap" aria-live="polite" hidden><h2 id="cn"></h2><p id="ct"></p></section><p id="help"></p><div id="street" hidden></div><button id="pad" type="button" hidden>Avanzar</button>
 <div class="p" id="dock"><div id="places" role="group" aria-label="Lugares"></div><div id="tm"><label for="hour" id="hl">17:42</label><input id="hour" type="range" min="6" max="22" step="0.05" value="17.7" aria-label="Hora del día"><button id="fire" type="button">Encender catedral</button></div></div>
 <dialog id="info" aria-labelledby="it"><h2 id="it">Datos y límites</h2>
 <h3>Qué es real</h3><p>El trazo de las calles, el relieve, la ruta del acueducto y la planta de los edificios, que en su mayoría se detectó en imágenes aéreas y satelitales. Nueve de cada diez alturas vienen de una estimación satelital de 2023; no son un levantamiento y pueden fallar por uno o varios metros.</p>
