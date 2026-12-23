@@ -195,7 +195,7 @@ let level = 0, win = 0, winT = 0, warm = 0, bad = 0;
 function lighter() { level++; q = Math.max(.4, q * .8); if (level === 2) for (const t of [comp.renderTarget1, comp.renderTarget2]) t.samples = 0; if (level === 3) bloom.enabled = false; size(); }
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.25, raw); last = t; if (document.hidden) return; step(dt);
-  if (raw > 2 || (warm += raw) < 4) return; win++; winT += raw; if (winT > 1.5) { slow = winT / win; win = winT = 0; bad = slow > .036 ? bad + 1 : 0; if (bad > 1 && level < 5) { lighter(); bad = 0; warm = 3; } }
+  if (raw > .6 || (warm += raw) < 4) return; win++; winT += raw; if (winT > 1.5) { slow = winT / win; win = winT = 0; bad = slow > .036 ? bad + 1 : 0; if (bad > 1 && level < 5) { lighter(); bad = 0; warm = 3; } }
 }
 function step(dt) {
   U.time.value += dt; U.show.value = shows > 0 ? 1 : 0; if (auto !== null) { const d = auto - hour; if (Math.abs(d) < .03) { setHour(auto); auto = null; } else setHour(hour + d * Math.min(1, dt * 1.6) + Math.sign(d) * .004); }
