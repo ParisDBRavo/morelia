@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Morelia en 3D</title>
+<meta name="claude:search" content="Interactive 3D map of Morelia, Michoacán, in the browser. Fly over or walk the real streets among 151,000 buildings, visit the cathedral, the aqueduct and Las Tarascas, change the time of day and start fireworks over the cathedral. Also known as a 3D city explorer, city flyover or digital twin.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{--rosa:#e9b7a3;--ink:#2b1210;--vino:#7a1f2b;--sheet:#fff6f1;--azul:#1d4e89}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;background:#24161a;color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0 16px;border-radius:9px;white-space:nowrap}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+h1,h2{font:400 34px/1.05 Caprasimo,Georgia,serif;margin:0}
+.p{position:fixed;background:var(--rosa);border-radius:14px}
+header{top:16px;left:16px;padding:14px 18px 13px;max-width:290px}header p{margin:5px 0 0;font-size:14px}
+#modes{top:16px;right:16px;display:flex;padding:5px}
+[aria-pressed=true]{background:var(--ink);color:#fff}button:not([aria-pressed=true]):hover{background:#0000001a}
+#dock{left:16px;right:16px;bottom:16px;padding:5px;display:flex;align-items:center;gap:8px}
+#places{display:flex;overflow-x:auto;flex:1;scrollbar-width:none}#places button{flex:none}
+#tm{display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;border-left:1px solid #2b121040}#hl{font-weight:600;font-variant-numeric:tabular-nums;width:3em}
+input[type=range]{appearance:none;width:150px;height:44px;background:none;margin:0;cursor:pointer}
+input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f2a65a,#8ec5ee 22%,#8ec5ee 66%,#ef7f4d 82%,#1a2248 94%)}
+input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f2a65a,#8ec5ee 22%,#8ec5ee 66%,#ef7f4d 82%,#1a2248 94%)}
+input::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--ink);border:3px solid #fff}input::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid #fff}
+#fire{background:var(--vino);color:#fff}#fire:hover{background:#96283a}
+#cap{left:16px;bottom:92px;padding:14px 18px 15px;max-width:350px}#cap h2{font-size:24px}#cap p{margin:5px 0 0;font-size:15px}
+#help{position:fixed;right:18px;bottom:84px;max-width:330px;text-align:right;color:#fff;font-size:14px;margin:0;text-shadow:0 1px 3px #000c,0 0 12px #0008;pointer-events:none}
+#street{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:var(--azul);color:#fff;font-weight:600;padding:8px 18px;border-radius:7px;border:2px solid #fff;pointer-events:none;text-align:center}
+#tags button{position:fixed;left:0;top:0;min-height:0;padding:4px 10px;font-size:14px;font-weight:600;background:var(--sheet);border-radius:7px}#tags button:hover{background:var(--rosa)}
+#pad{position:fixed;right:18px;bottom:150px;width:92px;height:92px;border-radius:50%;background:var(--rosa);padding:0;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:start;gap:14px;padding:24px;background:#c98a76;transition:opacity .8s;z-index:5}#load h2{font-size:clamp(52px,11vw,120px)}#load div{width:min(480px,78vw);height:8px;border-radius:4px;background:#2b121033;overflow:hidden}#bar{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}#msg{margin:0;min-height:1.5em}
+.ready #load{opacity:0;pointer-events:none}
+dialog{border:0;border-radius:16px;padding:26px 28px;max-width:600px;width:calc(100% - 32px);max-height:85dvh;overflow:auto;background:var(--sheet);color:var(--ink);font-weight:400}dialog::backdrop{background:#1a0c0f99}dialog h2{margin-bottom:12px}dialog h3{font-size:17px;margin:18px 0 3px}dialog p{margin:0}dialog a{color:var(--azul)}#close{background:var(--ink);color:#fff;margin-top:20px}#close:hover{background:#4a2420}
+#src{font-size:14px;min-height:32px;padding:0;text-decoration:underline;text-underline-offset:3px}#src:hover{background:none!important}
+@media(max-width:820px){header{padding:10px 14px;max-width:190px}h1{font-size:26px}header p{display:none}#modes{flex-direction:column}#dock{flex-wrap:wrap;gap:2px}#places{flex:1 0 100%}#tm{flex:1;border:0;padding-left:10px}#tm input{flex:1;width:60px}#cap{bottom:140px;right:16px;max-width:none}#help{display:none}#street{top:auto;bottom:140px;width:max-content;max-width:60vw}#modes button{padding:0 13px}#pad{bottom:200px}}
+</style></head><body>
+<canvas id="c" aria-label="Vista 3D de Morelia" tabindex="0"></canvas><div id="tags"></div>
+<header class="p"><h1>Morelia en 3D</h1><p><span id="count">151,142</span> edificios sobre sus calles reales</p><button id="src" type="button">Datos y límites</button></header>
+<nav class="p" id="modes" aria-label="Modo"><button id="m-fly" type="button" aria-pressed="true">Volar</button><button id="m-walk" type="button" aria-pressed="false">Caminar</button><button id="m-tour" type="button" aria-pressed="false">Recorrido</button></nav>
+<section class="p" id="cap" aria-live="polite" hidden><h2 id="cn"></h2><p id="ct"></p></section><p id="help"></p><div id="street" hidden></div><button id="pad" type="button" hidden>Avanzar</button>
+<div class="p" id="dock"><div id="places" role="group" aria-label="Lugares"></div><div id="tm"><label for="hour" id="hl">17:42</label><input id="hour" type="range" min="6" max="22" step="0.05" value="17.7" aria-label="Hora del día"><button id="fire" type="button">Encender catedral</button></div></div>
+<dialog id="info" aria-labelledby="it"><h2 id="it">Datos y límites</h2>
+<h3>Qué es real</h3><p>El trazo de las calles, el relieve, la ruta del acueducto y la planta de los edificios, que en su mayoría se detectó en imágenes aéreas y satelitales. Nueve de cada diez alturas vienen de una estimación satelital de 2023; no son un levantamiento y pueden fallar por uno o varios metros.</p>
+<h3>Qué está interpretado</h3><p>Colores, ventanas, puertas y tinacos se generan por reglas, así que una fachada común no coincide con la real. La mayoría de los árboles, los autos y las personas también son generados. La catedral, siete templos, ocho palacios y edificios civiles del centro, Las Tarascas y el kiosco se modelaron a mano mirando fotografías: el orden de torres, portadas, arcos y ventanas sigue a los edificios reales, pero muchas medidas se calcularon a ojo, el ornamento está simplificado y los lados que no salen en las fotos son supuestos. Los relieves de la catedral (la Transfiguración, las dos adoraciones, la Virgen de Guadalupe y San José) están esculpidos figura por figura según su tema y lo que se distingue en las fotos; no son una copia exacta ni un escaneo. Los estadios y las demás fuentes son versiones aproximadas.</p>
+<h3>Fuentes</h3><p>© Colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL). Edificios: <a href="https://overturemaps.org">Overture Maps</a>, con Microsoft y Google Open Buildings. Alturas: <a href="https://sites.research.google/gr/open-buildings/temporal/">Open Buildings 2.5D Temporal</a> (CC BY 4.0). Relieve: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>. Fotografías de referencia, no incluidas en la página: <a href="https://commons.wikimedia.org/wiki/Category:Morelia">Wikimedia Commons</a>. Medidas de la catedral: <a href="https://www.analesiie.unam.mx/index.php/analesiie/article/download/1402/1389/1407">Anales del IIE, UNAM</a>.</p><button id="close" type="button">Cerrar</button></dialog>
+<div id="load"><h2>Morelia</h2><div><i id="bar"></i></div><p id="msg">Preparando la ciudad</p></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script></body></html>
