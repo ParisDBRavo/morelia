@@ -271,16 +271,30 @@ const treeMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, rough
 });
 export class Trees {
   constructor(buf, n) {
-    const a = new Int16Array(buf), T = new Map(); this.group = new THREE.Group(); this.list = [];
+    const a = new Int16Array(buf), T = new Map(), blocks = new Map(), S = 1000; this.group = new THREE.Group(); this.blocks = [];
     for (let i = 0; i < n; i++) { const x = a[i * 4] / 4, y = a[i * 4 + 1] / 4, t = a[i * 4 + 2] === 1 && i % 5 > 1 ? 0 : a[i * 4 + 2], k = (x + 7200) / 250 | 0, l = (y + 5400) / 250 | 0, q = t + ',' + k + ',' + l; (T.get(q) || T.set(q, []).get(q)).push([x, y, a[i * 4 + 3] / 100]); }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), base = [0x5a7a30, 0x9a82bd, 0x73883a, 0x5c7348, 0x66803a];
     for (const [q, L] of T) {
-      const t = +q[0], ms = GEO[KIND[t]].map(g => new THREE.InstancedMesh(g, treeMat, L.length)), near = ms[0]; let mx = 0, my = 0;
+      const t = +q[0], G = GEO[KIND[t]], near = new THREE.InstancedMesh(G[0], treeMat, L.length); let mx = 0, my = 0;
       L.forEach(([x, y, s], i) => { mx += x; my += y; M.compose(new THREE.Vector3(x, groundAt(x, y) - .1, -y), Q.setFromAxisAngle(up, rnd() * 6.28), new THREE.Vector3(s, s * (.85 + rnd() * .3), s)); near.setMatrixAt(i, M); c.setHex(base[t]).offsetHSL((rnd() - .5) * .035, 0, (rnd() - .5) * .08); near.setColorAt(i, c); });
-      near.computeBoundingSphere(); for (const m of ms) { m.instanceColor = near.instanceColor; m.instanceMatrix = near.instanceMatrix; m.boundingSphere = near.boundingSphere; m.receiveShadow = m !== ms[2]; m.castShadow = m !== ms[2]; this.group.add(m); } this.list.push({ ms, x: mx / L.length, z: -my / L.length });
+      near.computeBoundingSphere(); const x = mx / L.length, z = -my / L.length, bx = Math.floor(x / S), bz = Math.floor(z / S), k = bx + ',' + bz;
+      if (!blocks.has(k)) blocks.set(k, { x: (bx + .5) * S, z: (bz + .5) * S, near: new THREE.Group(), far: new THREE.Group(), cells: [], kinds: new Map() });
+      const b = blocks.get(k), cell = { m: near, G, x, z }; b.near.add(near); b.cells.push(cell); (b.kinds.get(G) || b.kinds.set(G, []).get(G)).push(near);
+    }
+    // a distant block is drawn as one mesh per kind of tree instead of one per small cell
+    for (const b of blocks.values()) {
+      for (const [G, L] of b.kinds) {
+        const m = new THREE.InstancedMesh(G[2], treeMat, L.reduce((s, q) => s + q.count, 0)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.boundingSphere = L[0].boundingSphere.clone(); let o = 0;
+        for (const q of L) { m.instanceMatrix.array.set(q.instanceMatrix.array, o * 16); m.instanceColor.array.set(q.instanceColor.array, o * 3); o += q.count; m.boundingSphere.union(q.boundingSphere); } b.far.add(m);
+      }
+      delete b.kinds; b.near.visible = false; this.group.add(b.near, b.far); this.blocks.push(b);
     }
   }
-  lod(p, R) { for (const t of this.list) { const d = Math.hypot(t.x - p.x, t.z - p.z, p.y * .7), k = d < R ? 0 : d < R * 3 ? 1 : 2; t.ms.forEach((m, i) => m.visible = i === k); } }
+  lod(p, R) { for (const b of this.blocks) {
+      const far = Math.hypot(b.x - p.x, b.z - p.z, p.y * .7) - 710 > R * 3; b.far.visible = far; b.near.visible = !far; if (far) continue;
+      for (const t of b.cells) { const d = Math.hypot(t.x - p.x, t.z - p.z, p.y * .7), k = d < R ? 0 : d < R * 3 ? 1 : 2; t.m.geometry = t.G[k]; t.m.castShadow = t.m.receiveShadow = k < 2; }
+    }
+  }
 }
 
 // ---------- stone for the Blender models
