@@ -26,11 +26,12 @@ const PLACES = [
   { id: 'monjas', n: 'Las Monjas', x: 420, y: 72, top: 40, cam: [474, 20, 26], look: [412, 11, 70], t: 'Dos portadas gemelas sobre la avenida Madero, junto al Palacio Federal.' },
   { id: 'guadalupe', n: 'Santuario de Guadalupe', x: 1552, y: -159, top: 38, cam: [1445, 40, -95], look: [1545, 11, -160], t: 'Remata la Calzada de San Diego, al final del acueducto.' },
   { id: 'bosque', n: 'Bosque Cuauhtémoc', x: 1240, y: -430, top: 20, cam: [1010, 95, -640], look: [1270, 0, -400], t: 'El parque arbolado junto al acueducto.' },
+  { id: 'zoologico', n: 'Zoológico de Morelia', x: -170, y: -1840, top: 26, cam: [-395, 95, -2215], look: [-190, 0, -2030], t: 'Parque Benito Juárez, abierto en 1970: el lago con su tren, el bosque y los recintos de los animales.' },
   { id: 'planetario', n: 'Planetario', x: 945, y: -1932, top: 26, cam: [830, 55, -1810], look: [945, 6, -1932], t: 'El domo blanco del centro de convenciones, al sur.' },
   { id: 'estadio', n: 'Estadio Morelos', x: -4325, y: 1826, top: 45, cam: [-4080, 120, 1590], look: [-4325, 5, 1826], t: 'La casa del fútbol, al poniente de la ciudad.' },
 ];
 const MODELS = [['catedral', 0, 0], ['acueducto', 0, 0, 0, true], ['tarascas', 1034, 60.5], ['villalongin', 1002, 103], ['kiosco', -142.5, 12], ['plazasf', 320, -68], ['sanagustin', -107.5, -167], ['sanjose', 384, 340], ['compania', -328, 108.5],
-  ['sanfrancisco', 387.5, -59], ['monjas', 410.8, 67], ['guadalupe', 1552, -159], ['santarosa', -283.7, 279.4], ['estadio_vc', 2541, -225, 54.6], ['estadio_morelos', -4325, 1826, 79], ['planetario', 945, -1932],
+  ['sanfrancisco', 387.5, -59], ['monjas', 410.8, 67], ['guadalupe', 1552, -159], ['santarosa', -283.7, 279.4], ['estadio_vc', 2541, -225, 54.6], ['estadio_morelos', -4325, 1826, 79], ['planetario', 945, -1932], ['zoo', -160, -1830],
   ['gobierno', 24.3, 77.9], ['virrey', -218, 64.6], ['museo', -215.8, -48.8], ['justicia', -177.3, -47.5], ['nicolas', -262, 82], ['federal', 480, 67], ['artesanias', 361.9, -83.5], ['clavijero', -290.6, 157]];
 
 // ---------- renderer
@@ -76,7 +77,7 @@ function setHour(h) {
 
 // ---------- loading
 // Binary files travel as base64 text in pack/*.json, because the host serves .bin and .glb only to signed-in viewers.
-const FILES = ['pack/terrain.json', 'pack/buildings.json', 'pack/roads.json', 'pack/trees.json', 'data/city.json', 'data/ground.jpg', 'data/centro.jpg'], TOTAL = 17460878;
+const FILES = ['pack/terrain.json', 'pack/buildings.json', 'pack/roads.json', 'pack/trees.json', 'data/city.json', 'data/ground.jpg', 'data/centro.jpg', 'data/zoo.jpg'], TOTAL = 19210007;
 const unpack = buf => { const L = JSON.parse(new TextDecoder().decode(buf)).map(b => Uint8Array.from(atob(b), c => c.charCodeAt(0))); return new Response(new Blob(L).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }; let got = 0; const say = t => $('msg').textContent = t;
 async function grab(f) { const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); const rd = r.body.getReader(), L = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; got += value.length; const b = $('bar'); if (b) b.style.width = Math.min(70, got / TOTAL * 70) + '%'; } const o = new Uint8Array(n); let k = 0; for (const a of L) { o.set(a, k); k += a.length; } return f.startsWith('pack/') ? unpack(o.buffer) : o.buffer; }
 const tex = async b => { const t = new THREE.Texture(await createImageBitmap(new Blob([b], { type: 'image/jpeg' }), { imageOrientation: 'flipY' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
@@ -137,7 +138,7 @@ function fireworks(dt) {
 
 // ---------- moving around
 const ctl = new MapControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.maxPolarAngle = 1.53; ctl.minDistance = 8; ctl.maxDistance = 9000; ctl.zoomToCursor = true; ctl.zoomSpeed = 1.1;
-let mode = 'fly', fly = null, yaw = 0, pitch = 0, vel = V(0, 0, 0), tour = -1, tourT = 0; const keys = new Set(), walk = V(0, 0, 0);
+const gl = new GLTFLoader(); let mode = 'fly', fly = null, yaw = 0, pitch = 0, vel = V(0, 0, 0), tour = -1, tourT = 0; const keys = new Set(), walk = V(0, 0, 0);
 const world = ([x, h, y]) => V(x, h + groundAt(x, y), -y); // city metres to scene
 function go(p, l, s = 2.6, done) { const d = cam.position.distanceTo(p); fly = { p0: cam.position.clone(), l0: ctl.target.clone(), p, l, t: 0, s: calm ? .01 : s * Math.min(1.7, .7 + d / 2500), up: Math.min(900, d * .22), done }; ctl.enabled = false; }
 function place(o, s) { setMode('fly'); $('cap').hidden = false; $('cn').textContent = o.n; $('ct').textContent = o.t; const c = o.cam; go(world([c[0], c[1], c[2]]), world(o.look), s); document.querySelectorAll('#places button').forEach(b => { const on = b.dataset.id === o.id; b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); }); }
@@ -152,7 +153,8 @@ function setMode(m) {
 }
 const HELP = { fly: coarse ? 'Un dedo mueve, dos dedos giran y acercan' : 'Arrastra para moverte, clic derecho para girar, rueda para acercar, WASD para volar', walk: coarse ? 'Arrastra para mirar y mantén Avanzar para caminar' : 'WASD o flechas para caminar, Shift para correr, arrastra para mirar', tour: 'Recorrido por los lugares de la ciudad. Toca la vista para detenerlo' };
 const SOLID = [[309.6, 321, -74.2, -62.8], [-27, 27, -43, 35], [-126, -89, -175, -159], [360, 409, 328, 352], [-350, -306, 99, 118], [362, 413, -67, -51], [372, 451, 70, 85], [1521, 1583, -168, -150], [-305, -261, 279, 291], [1026.5, 1041.5, 53, 68], [995, 1009, 96, 110], [-148, -137, 6, 18], [355, 372, 346, 358], [355, 373, 321, 332], [2, 48, 78, 167], [-243, -193, 39, 65], [-231, -201, -85, -48], [-194, -156, -84, -47], [-284, -239, 82, 173], [441, 516, 67, 154], [362, 403, -102, -66], [-352, -290, 123, 185], [-335, -290, 185, 256]];
-const solid = (x, y) => SOLID.some(s => x > s[0] - .5 && x < s[1] + .5 && y > s[2] - .5 && y < s[3] + .5) || B.hit(x, y) !== null;
+const AREAS = [], inside = (x, y) => AREAS.some(([a, b, c, d, p]) => { if (x < a || x > b || y < c || y > d) return false; let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) k = !k; return k; }); // enclosures, lake and sheds of the zoo
+const solid = (x, y) => inside(x, y) || SOLID.some(s => x > s[0] - .5 && x < s[1] + .5 && y > s[2] - .5 && y < s[3] + .5) || B.hit(x, y) !== null;
 addEventListener('keydown', e => { if (e.target.matches?.('input') || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if ('wasdqe'.includes(k) || k.startsWith('arrow') || k === 'shift') { keys.add(k); if (k.startsWith('arrow') && !e.target.closest?.('button')) e.preventDefault(); if (k !== 'shift') halt(); } });
 addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') keys.delete('shift'); }); addEventListener('blur', () => keys.clear());
 const halt = () => { if (tour >= 0) setMode('fly'); if (fly && mode === 'fly') { ctl.target.copy(fly.cl || ctl.target); fly = null; ctl.enabled = true; } };
@@ -197,6 +199,18 @@ function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.25, raw); last = t; if (document.hidden) return; step(dt);
   if (raw > .6 || queue.length || (warm += raw) < 4) return; win++; winT += raw; if (winT > 1.5) { slow = winT / win; win = winT = 0; bad = slow > .036 ? bad + 1 : 0; if (bad > 1 && level < 5) { lighter(); bad = 0; warm = 3; } }
 }
+// the little train that circles the zoo lake
+let tren = null;
+async function trenZoo({ rail, z }) {
+  const [a, b] = await Promise.all(['zooloco', 'zoocoche'].map(n => grab('pack/' + n + '.json').then(d => gl.parseAsync(d, '')))), eng = dressModel(a.scene), car = dressModel(b.scene), L = [0];
+  for (let i = 0; i < rail.length; i++) { const p = rail[i], q = rail[(i + 1) % rail.length]; L.push(L[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }
+  tren = { rail, z, L, s: 0, cars: [eng, ...Array.from({ length: 5 }, (_, i) => i ? car.clone() : car)] }; for (const c of tren.cars) scene.add(c);
+}
+function rueda(dt, c) {
+  const { rail, L, z, cars } = tren, T = L[L.length - 1], on = Math.hypot(c.x + 172, c.z - 2113) < Math.min(haze, 1400) + 200; for (const k of cars) k.visible = on; if (!on) return; tren.s = (tren.s + dt * 3.2) % T;
+  const at = s => { s = (s % T + T) % T; let i = 0, j = L.length - 1; while (j - i > 1) { const m = i + j >> 1; if (L[m] <= s) i = m; else j = m; } const f = (s - L[i]) / (L[i + 1] - L[i]), p = rail[i], q = rail[(i + 1) % rail.length]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
+  cars.forEach((k, i) => { const s = tren.s - i * 4.05, a = at(s + 1.1), b = at(s - 1.1); k.position.set((a[0] + b[0]) / 2, z, -(a[1] + b[1]) / 2); k.rotation.y = Math.atan2(a[1] - b[1], a[0] - b[0]); });
+}
 // how far one can see: about 2 km in the street, more from above, never past what has been built so far. What the haze hides is not drawn
 let haze = 1500; const hidden = [], queue = [];
 function veil(c, alt, dt) {
@@ -210,7 +224,7 @@ function veil(c, alt, dt) {
 }
 function step(dt) {
   U.time.value += dt; U.show.value = shows > 0 ? 1 : 0; if (auto !== null) { const d = auto - hour; if (Math.abs(d) < .03) { setHour(auto); auto = null; } else setHour(hour + d * Math.min(1, dt * 1.6) + Math.sign(d) * .004); }
-  for (let k = Math.ceil(dt / .05), i = 0; i < k; i++) move(dt / k); const c = cam.position, alt = Math.max(1, c.y - groundAt(c.x, -c.z)); cam.near = Math.min(12, Math.max(.25, alt * .035)); cam.updateProjectionMatrix(); sky.position.copy(c); veil(c, alt, dt);
+  for (let k = Math.ceil(dt / .05), i = 0; i < k; i++) move(dt / k); const c = cam.position, alt = Math.max(1, c.y - groundAt(c.x, -c.z)); cam.near = Math.min(12, Math.max(.25, alt * .035)); cam.updateProjectionMatrix(); sky.position.copy(c); veil(c, alt, dt); if (tren) rueda(dt, c);
   cam.getWorldDirection(tv); const reach = mode === 'walk' ? 70 : Math.min(900, Math.max(60, cam.position.distanceTo(ctl.target) * .9)), sz = mode === 'walk' ? 150 : Math.min(1500, Math.max(130, reach * 1.25)); foc.copy(c).addScaledVector(tv, reach); foc.y = groundAt(foc.x, -foc.z);
   const sc = sun.shadow.camera; if (Math.abs(sc.right - sz) > sz * .08) { sc.left = sc.bottom = -sz; sc.right = sc.top = sz; sc.near = 10; sc.far = 6000; sc.updateProjectionMatrix(); sun.shadow.normalBias = sz / 420; }
   const st = sz / 512 * 4; foc.set(Math.round(foc.x / st) * st, foc.y, Math.round(foc.z / st) * st); sun.target.position.copy(foc); sun.position.copy(foc).addScaledVector(sunDir, 2600);
@@ -222,9 +236,10 @@ window.__app = { cam, ctl, place, PLACES, setHour, step, setMode, R, scene, walk
 
 (async () => {
   try {
-    size(); say('Descargando calles y edificios'); const away = m => Math.hypot(m[1], m[2]) > 1300, model = ([n, x, y, a = 0, abs], b) => b.then(b => gl.parseAsync(b, '')).then(o => { const m = dressModel(o.scene); m.position.set(x, abs ? 0 : groundAt(x, y), -y); m.rotation.y = a * Math.PI / 180; scene.add(still(m)); if (!abs) hidden.push({ o: m, x, z: -y, r: 160 }); }), file = m => grab('pack/' + m[0] + '.json');
-    const gl = new GLTFLoader(), first = MODELS.filter(m => !away(m)), packs = first.map(file); const [ter, bl, rd, tr, js, g1, g2] = await Promise.all(FILES.map(grab)), meta = JSON.parse(new TextDecoder().decode(js));
-    say('Levantando el terreno'); const [t1, t2] = await Promise.all([tex(g1), tex(g2)]); scene.add(still(buildTerrain(ter, t1, t2, meta.centro))); setHour(hour);
+    size(); say('Descargando calles y edificios'); const away = m => Math.hypot(m[1], m[2]) > 1300, model = ([n, x, y, a = 0, abs], b) => b.then(b => gl.parseAsync(b, '')).then(o => { const m = dressModel(o.scene); m.position.set(x, abs ? 0 : groundAt(x, y), -y); m.rotation.y = a * Math.PI / 180; scene.add(still(m)); if (!abs) hidden.push({ o: m, x, z: -y, r: n === 'zoo' ? 480 : 160 }); }), file = m => grab('pack/' + m[0] + '.json');
+    const first = MODELS.filter(m => !away(m)), packs = first.map(file); const [ter, bl, rd, tr, js, g1, g2, g3] = await Promise.all(FILES.map(grab)), meta = JSON.parse(new TextDecoder().decode(js));
+    say('Levantando el terreno'); const [t1, t2, t3] = await Promise.all([tex(g1), tex(g2), tex(g3)]); scene.add(still(buildTerrain(ter, t1, t2, meta.centro, t3, meta.zoologico)));
+    for (const p of meta.zoo.solid) { const X = p.map(q => q[0]), Y = p.map(q => q[1]); AREAS.push([Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), p]); } setHour(hour);
     B = new Buildings(bl, meta); scene.add(still(B.group)); cam.position.copy(world([230, 165, 420])); ctl.target.copy(world([0, 22, 0])); cam.lookAt(ctl.target);
     const jobs = first.map((m, i) => model(m, packs[i]));
     W = new Roads(rd, meta.roads, meta.names); await rest(); W.build(); scene.add(still(W.group)); hidden.push(...W.tiles); await rest(); T = new Trees(tr, meta.trees); scene.add(still(T.group)); await Promise.all(jobs);
@@ -233,6 +248,6 @@ window.__app = { cam, ctl, place, PLACES, setHour, step, setMode, R, scene, walk
     for (const c of start) { hidden.push(B.build(c)); n += c[3]; if (performance.now() - t0 > 40) { $('bar').style.width = 70 + 30 * n / all + '%'; say(n.toLocaleString('es-MX') + ' edificios en pie'); await rest(); t0 = performance.now(); } }
     traffic = new Movers([CAR, VAN], coarse ? 200 : 520, [0, 1, 2, 3], 9, 1, [[0xe9e7e2, 0xb9bcc0, 0x2a2c30, 0x8c1c1c, 0x23406b, 0x6e7176, 0xd8d4cc], [0xffffff, 0xf4efe4, 0xe8ecf0]], true);
     walkers = new Movers([MAN], coarse ? 80 : 240, [3, 4, 6, 7, 0, 1, 2], 1.25, -1, [[0xc94f3d, 0xe8e2d4, 0x3d5a80, 0x2d2f36, 0xd9a441, 0x5b8c5a, 0xb56576, 0x8d99ae]], false);
-    $('count').textContent = meta.n.toLocaleString('es-MX'); document.body.classList.add('ready'); setTimeout(() => $('load').remove(), 900); setMode('fly'); if (soft) { lighter(); lighter(); lighter(); $('gpu').hidden = false; } place(PLACES[0], 4); last = performance.now(); requestAnimationFrame(frame); for (const m of MODELS.filter(away)) await model(m, file(m)).catch(() => rest().then(() => model(m, file(m)))).catch(e => console.warn(m[0], e)); // the far landmarks arrive while one is already looking around; a failed one is tried once more
+    $('count').textContent = meta.n.toLocaleString('es-MX'); document.body.classList.add('ready'); setTimeout(() => $('load').remove(), 900); setMode('fly'); if (soft) { lighter(); lighter(); lighter(); $('gpu').hidden = false; } place(PLACES[0], 4); last = performance.now(); requestAnimationFrame(frame); for (const m of MODELS.filter(away)) await model(m, file(m)).catch(() => rest().then(() => model(m, file(m)))).catch(e => console.warn(m[0], e)); await trenZoo(meta.zoo).catch(e => console.warn('tren', e)); // the far landmarks arrive while one is already looking around; a failed one is tried once more
   } catch (e) { console.error(e); say('No se pudo cargar la ciudad. Recarga la página; si sigue igual, prueba en una computadora con aceleración gráfica.'); }
 })();

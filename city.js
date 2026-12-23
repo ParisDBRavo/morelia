@@ -49,7 +49,7 @@ function patch(mat, key, { vert = '', vmain = '', frag = '', color = '', rough =
   return mat;
 }
 
-export function buildTerrain(buf, tex, texC, ct) {
+export function buildTerrain(buf, tex, texC, ct, texZ, zt) {
   const all = new Int16Array(buf); G = all.subarray(0, NX * NY); const F = all.subarray(NX * NY);
   const P = new Float32Array(NX * NY * 3), uv = new Float32Array(NX * NY * 2), I = [];
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
@@ -59,14 +59,15 @@ export function buildTerrain(buf, tex, texC, ct) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals();
   const m = patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }), 'terrain', {
-    frag: '\n#define FARLAND\nuniform sampler2D tC;uniform vec4 uC;',
+    frag: '\n#define FARLAND\nuniform sampler2D tC,tZ;uniform vec4 uC,uZ;',
     color: `vec2 q=vec2((vW.x-uC.x)/(uC.y-uC.x),(-vW.z-uC.z)/(uC.w-uC.z));
       vec2 e=min(q,1.-q);float k=smoothstep(0.,.02,min(e.x,e.y));
       if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tC,q).rgb,k);
+      q=vec2((vW.x-uZ.x)/(uZ.y-uZ.x),(-vW.z-uZ.z)/(uZ.w-uZ.z));e=min(q,1.-q);k=smoothstep(0.,.03,min(e.x,e.y));if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tZ,q).rgb,k);
       float n=vn(vW.xz*1.7)*.5+vn(vW.xz*7.)*.5;float d=1.-smoothstep(60.,400.,length(vViewPosition));
       diffuseColor.rgb*=1.+(n-.5)*.34*d;
       vec2 lp=(fract(vW.xz/24.)-.5)*24.;emi=uNight*diffuseColor.rgb*vec3(1.,.60,.30)*mix(.24,.10+.75*exp(-dot(lp,lp)/34.),1.-smoothstep(90.,320.,length(vViewPosition)))*exp(-dot(vW.xz,vW.xz)/2.6e6);`,
-  }, { tC: { value: texC }, uC: { value: new THREE.Vector4(...ct) } });
+  }, { tC: { value: texC }, uC: { value: new THREE.Vector4(...ct) }, tZ: { value: texZ }, uZ: { value: new THREE.Vector4(...zt) } });
   const near = new THREE.Mesh(g, m); near.receiveShadow = true;
   // mountains around the city
   const fx = 175, fy = 147, s = 150, x0 = -13200, y0 = -11100, fp = new Float32Array(fx * fy * 3), fi = [], fc = new Float32Array(fx * fy * 3), c = new THREE.Color(), a = new THREE.Color(0x59683a), b = new THREE.Color(0x8c7f55), w = new THREE.Color(0x35472a);
@@ -323,6 +324,12 @@ export function dressModel(root) {
     else if (n === 'glass') patch(m, 'glass', { emis: 'totalEmissiveRadiance+=uNight*vec3(1.,.55,.18)*1.4;' });
     else if (n === 'jet') { m.transparent = true; m.opacity = .3; m.depthWrite = false; o.castShadow = false; }
     else if (['puerta', 'cal', 'red', 'blanco', 'cream', 'dial'].includes(n)) patch(m, 'pl', { emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.66,.36)*.4;' });
+    // coats of the zoo animals, which stand still, so their markings can follow the position in the city
+    else if (n === 'jirafa') patch(m, 'jirafa', { color: `vec3 g=vW*2.6,c=floor(g),f=fract(g);float a=9.,b=9.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)for(int k=-1;k<2;k++){vec3 o=vec3(i,j,k),r=o+vec3(h21(c.xy+o.xy+c.z+o.z),h21(c.yz+o.yz+7.+c.x+o.x),h21(c.zx+o.zx+3.+c.y+o.y))*.8+.1-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}diffuseColor.rgb=mix(vec3(.78,.62,.40),vec3(.34,.15,.045),smoothstep(.05,.13,sqrt(b)-sqrt(a)));` });
+    else if (n === 'cebra') patch(m, 'cebra', { color: `float s=sin((vW.x+vW.z)*38.+vW.y*9.+vn(vW.xz*2.+vW.y*2.)*5.);diffuseColor.rgb*=mix(.05,1.,smoothstep(-.25,.25,s+.15));` });
+    else if (n === 'tigre') patch(m, 'tigre', { color: `float s=sin((vW.x+vW.z)*46.+vW.y*6.+vn(vW.xz*4.+vW.y*4.)*6.);diffuseColor.rgb*=mix(.06,1.,smoothstep(-.8,-.45,s));` });
+    else if (n === 'lago') { m.envMapIntensity = .55; patch(m, 'lago', { color: 'float w=vn(vW.xz*.05+uTime*.02);diffuseColor.rgb*=.75+.5*w;', rough: 'roughnessFactor=.08+.16*vn(vW.xz*.9+uTime*.25);' }); }
+    else if (n === 'letra' || n === 'lona') patch(m, 'pl', { emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.66,.36)*.4;' });
     else if (n === 'gold') { m.emissive.setHex(0x6a4416); m.emissiveIntensity = .5; }
     if (n === 'iron') o.receiveShadow = false; m.needsUpdate = true;
   });
