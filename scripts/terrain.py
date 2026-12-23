@@ -17,6 +17,11 @@ GX,GY=np.meshgrid(gx,gy);G=raw(GX.ravel(),GY.ravel()).reshape(GX.shape)-Z0
 LAKE_Z=-10.8;_L=[(-190,-2076),(-157,-2072),(-60,-2064),(-34,-2068),(-32,-2090),(-90,-2112),(-126,-2131),(-190,-2143),(-212,-2150),(-240,-2196),(-262,-2203),(-284,-2198),(-284,-2170),(-272,-2110),(-246,-2090)]
 import shapely as _s
 _d=_s.distance(_s.points(GX.ravel(),GY.ravel()),_s.Polygon(_L)).reshape(G.shape);_w=np.clip((_d-34)/60,0,1);_w=_w*_w*(3-2*_w);G=G*_w+LAKE_Z*(1-_w)
+# UMSNH campus: the stadium and the pond are level too, but the elevation data drops ten metres across the track
+STAD=(-2098.,-1503.,math.radians(-12.2));STAD_Z=-9.0;POND_Z=-14.8   # centre and turn of the running track
+_c,_q=math.cos(STAD[2]),math.sin(STAD[2]);_S=[(STAD[0]+u*_c-v*_q,STAD[1]+u*_q+v*_c) for u,v in((-60,-84),(60,-84),(60,84),(-60,84))]
+for _P,_z,_a,_b in((_S,STAD_Z,34,55),([(-1962,-1517),(-1885,-1512),(-1885,-1488),(-1962,-1493)],POND_Z,34,45)):
+    _d=_s.distance(_s.points(GX.ravel(),GY.ravel()),_s.Polygon(_P)).reshape(G.shape);_w=np.clip((_d-_a)/_b,0,1);_w=_w*_w*(3-2*_w);G=G*_w+_z*(1-_w)
 G=np.round(G*10)/10
 def gz(x,y):
     # same triangulation as the browser mesh (diagonal from (0,0) to (1,1))

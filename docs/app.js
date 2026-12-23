@@ -27,11 +27,13 @@ const PLACES = [
   { id: 'guadalupe', n: 'Santuario de Guadalupe', x: 1552, y: -159, top: 38, cam: [1445, 40, -95], look: [1545, 11, -160], t: 'Remata la Calzada de San Diego, al final del acueducto.' },
   { id: 'bosque', n: 'Bosque Cuauhtémoc', x: 1240, y: -430, top: 20, cam: [1010, 95, -640], look: [1270, 0, -400], t: 'El parque arbolado junto al acueducto.' },
   { id: 'zoologico', n: 'Zoológico de Morelia', x: -170, y: -1840, top: 26, cam: [-395, 95, -2215], look: [-190, 0, -2030], t: 'Parque Benito Juárez, abierto en 1970: el lago con su tren, el bosque y los recintos de los animales.' },
+  { id: 'cu', n: 'Ciudad Universitaria', x: -1150, y: -1480, top: 24, cam: [-985, 62, -1215], look: [-1120, -14, -1420], t: 'Campus principal de la Universidad Michoacana (UMSNH): facultades de muros blancos y techos rojos, arcos y andadores entre árboles.' },
+  { id: 'estadiocu', n: 'Estadio Universitario', x: -2098, y: -1503, top: 32, cam: [-1890, 75, -1690], look: [-2075, -12, -1490], t: 'La pista y las gradas de la Universidad Michoacana. Al noreste quedan la nueva Rectoría y el centro cultural CIAC.' },
   { id: 'planetario', n: 'Planetario', x: 945, y: -1932, top: 26, cam: [830, 55, -1810], look: [945, 6, -1932], t: 'El domo blanco del centro de convenciones, al sur.' },
   { id: 'estadio', n: 'Estadio Morelos', x: -4325, y: 1826, top: 45, cam: [-4080, 120, 1590], look: [-4325, 5, 1826], t: 'La casa del fútbol, al poniente de la ciudad.' },
 ];
 const MODELS = [['catedral', 0, 0], ['acueducto', 0, 0, 0, true], ['tarascas', 1034, 60.5], ['villalongin', 1002, 103], ['kiosco', -142.5, 12], ['plazasf', 320, -68], ['sanagustin', -107.5, -167], ['sanjose', 384, 340], ['compania', -328, 108.5],
-  ['sanfrancisco', 387.5, -59], ['monjas', 410.8, 67], ['guadalupe', 1552, -159], ['santarosa', -283.7, 279.4], ['estadio_vc', 2541, -225, 54.6], ['estadio_morelos', -4325, 1826, 79], ['planetario', 945, -1932], ['zoo', -160, -1830],
+  ['sanfrancisco', 387.5, -59], ['monjas', 410.8, 67], ['guadalupe', 1552, -159], ['santarosa', -283.7, 279.4], ['estadio_vc', 2541, -225, 54.6], ['estadio_morelos', -4325, 1826, 79], ['planetario', 945, -1932], ['zoo', -160, -1830], ['campus', -1200, -1520], ['deportivo', -1850, -1420],
   ['gobierno', 24.3, 77.9], ['virrey', -218, 64.6], ['museo', -215.8, -48.8], ['justicia', -177.3, -47.5], ['nicolas', -262, 82], ['federal', 480, 67], ['artesanias', 361.9, -83.5], ['clavijero', -290.6, 157]];
 
 // ---------- renderer
@@ -77,7 +79,7 @@ function setHour(h) {
 
 // ---------- loading
 // Binary files travel as base64 text in pack/*.json, because the host serves .bin and .glb only to signed-in viewers.
-const FILES = ['pack/terrain.json', 'pack/buildings.json', 'pack/roads.json', 'pack/trees.json', 'data/city.json', 'data/ground.jpg', 'data/centro.jpg', 'data/zoo.jpg'], TOTAL = 19210007;
+const FILES = ['pack/terrain.json', 'pack/buildings.json', 'pack/roads.json', 'pack/trees.json', 'data/city.json', 'data/ground.jpg', 'data/centro.jpg', 'data/zoo.jpg', 'data/campus.jpg'], TOTAL = 21619190;
 const unpack = buf => { const L = JSON.parse(new TextDecoder().decode(buf)).map(b => Uint8Array.from(atob(b), c => c.charCodeAt(0))); return new Response(new Blob(L).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }; let got = 0; const say = t => $('msg').textContent = t;
 async function grab(f) { const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); const rd = r.body.getReader(), L = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; got += value.length; const b = $('bar'); if (b) b.style.width = Math.min(70, got / TOTAL * 70) + '%'; } const o = new Uint8Array(n); let k = 0; for (const a of L) { o.set(a, k); k += a.length; } return f.startsWith('pack/') ? unpack(o.buffer) : o.buffer; }
 const tex = async b => { const t = new THREE.Texture(await createImageBitmap(new Blob([b], { type: 'image/jpeg' }), { imageOrientation: 'flipY' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
@@ -236,10 +238,10 @@ window.__app = { cam, ctl, place, PLACES, setHour, step, setMode, R, scene, walk
 
 (async () => {
   try {
-    size(); say('Descargando calles y edificios'); const away = m => Math.hypot(m[1], m[2]) > 1300, model = ([n, x, y, a = 0, abs], b) => b.then(b => gl.parseAsync(b, '')).then(o => { const m = dressModel(o.scene); m.position.set(x, abs ? 0 : groundAt(x, y), -y); m.rotation.y = a * Math.PI / 180; scene.add(still(m)); if (!abs) hidden.push({ o: m, x, z: -y, r: n === 'zoo' ? 480 : 160 }); }), file = m => grab('pack/' + m[0] + '.json');
-    const first = MODELS.filter(m => !away(m)), packs = first.map(file); const [ter, bl, rd, tr, js, g1, g2, g3] = await Promise.all(FILES.map(grab)), meta = JSON.parse(new TextDecoder().decode(js));
-    say('Levantando el terreno'); const [t1, t2, t3] = await Promise.all([tex(g1), tex(g2), tex(g3)]); scene.add(still(buildTerrain(ter, t1, t2, meta.centro, t3, meta.zoologico)));
-    for (const p of meta.zoo.solid) { const X = p.map(q => q[0]), Y = p.map(q => q[1]); AREAS.push([Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), p]); } setHour(hour);
+    size(); say('Descargando calles y edificios'); const away = m => Math.hypot(m[1], m[2]) > 1300, model = ([n, x, y, a = 0, abs], b) => b.then(b => gl.parseAsync(b, '')).then(o => { const m = dressModel(o.scene); m.position.set(x, abs ? 0 : groundAt(x, y), -y); m.rotation.y = a * Math.PI / 180; scene.add(still(m)); if (!abs) hidden.push({ o: m, x, z: -y, r: { zoo: 480, campus: 480, deportivo: 430 }[n] || 160 }); }), file = m => grab('pack/' + m[0] + '.json');
+    const first = MODELS.filter(m => !away(m)), packs = first.map(file); const [ter, bl, rd, tr, js, g1, g2, g3, g4] = await Promise.all(FILES.map(grab)), meta = JSON.parse(new TextDecoder().decode(js));
+    say('Levantando el terreno'); const [t1, t2, t3, t4] = await Promise.all([tex(g1), tex(g2), tex(g3), tex(g4)]); scene.add(still(buildTerrain(ter, t1, t2, meta.centro, t3, meta.zoologico, t4, meta.campus)));
+    for (const p of [...meta.zoo.solid, ...meta.solid]) { const X = p.map(q => q[0]), Y = p.map(q => q[1]); AREAS.push([Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), p]); } setHour(hour);
     B = new Buildings(bl, meta); scene.add(still(B.group)); cam.position.copy(world([230, 165, 420])); ctl.target.copy(world([0, 22, 0])); cam.lookAt(ctl.target);
     const jobs = first.map((m, i) => model(m, packs[i]));
     W = new Roads(rd, meta.roads, meta.names); await rest(); W.build(); scene.add(still(W.group)); hidden.push(...W.tiles); await rest(); T = new Trees(tr, meta.trees); scene.add(still(T.group)); await Promise.all(jobs);

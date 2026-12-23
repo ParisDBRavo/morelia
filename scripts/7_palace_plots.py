@@ -22,6 +22,7 @@ r=np.concatenate([[r[i]+(r[(i+1)%len(r)]-r[i])*t/k for t in range(k)] for i in r
 O['plazasf']={'a':a,'cells':C,'edge':np.c_[r-a,gz(r[:,0],r[:,1])-z].round(3).tolist(),'trees':[[round(x-a[0],1),round(y-a[1],1),round(float(gz(np.array([x]),np.array([y]))[0])-z,2)] for e in E if e.get('tags',{}).get('natural')=='tree' for x,y in [xy(e['lon'],e['lat'])] if 280<x<361 and -101<y<-34]}
 O['plazasf']['lamps']=[[x-a[0],y-a[1],round(float(gz(np.array([x]),np.array([y]))[0])-z,2)] for x,y in((296,-46),(296,-88),(318,-46),(318,-89),(340,-47),(340,-89))]
 print('plazasf cells',len(C),'trees',len(O['plazasf']['trees']),'slope',max(q[2] for q in O['plazasf']['edge']),min(q[2] for q in O['plazasf']['edge']))
+import campus;O.update(campus.model());print('campus',{k:len(v) for k,v in O['campus'].items() if hasattr(v,'__len__')},{k:len(v) for k,v in O['deportivo'].items() if hasattr(v,'__len__')})
 import zoo;O['zoo']=zoo.model();print('zoo',{k:len(v) for k,v in O['zoo'].items() if hasattr(v,'__len__')})
 json.dump(O,open('data/pal.json','w'))
 print('clav',[round(float(gz(np.array([-288.]),np.array([y]))[0]),1) for y in range(120,260,10)])
