@@ -57,6 +57,7 @@ These photographs from Wikimedia Commons were looked at while modelling the land
 | [Morelia - Antiguo Templo de la Compañía de Jesús.jpg](https://commons.wikimedia.org/wiki/File:Morelia_-_Antiguo_Templo_de_la_Compa%C3%B1%C3%ADa_de_Jes%C3%BAs.jpg) | Gabriel Rodríguez López | Public domain |
 | [Morelia - Palacio de Gobierno.jpg](https://commons.wikimedia.org/wiki/File:Morelia_-_Palacio_de_Gobierno.jpg) | Gabriel Rodríguez López | Public domain |
 | [Morelia - Templo de San Diego.jpg](https://commons.wikimedia.org/wiki/File:Morelia_-_Templo_de_San_Diego.jpg) | Gabriel Rodríguez López | Public domain |
+| [Morelia, centro 03.jpg](https://commons.wikimedia.org/wiki/File:Morelia,_centro_03.jpg) | LBM1948 | CC BY-SA 4.0 |
 | [Morelia, centro 26.jpg](https://commons.wikimedia.org/wiki/File:Morelia,_centro_26.jpg) | LBM1948 | CC BY-SA 4.0 |
 | [Morelia, Las Rosas 03.jpg](https://commons.wikimedia.org/wiki/File:Morelia,_Las_Rosas_03.jpg) | LBM1948 | CC BY-SA 4.0 |
 | [Morelia, Palacio de Justicia 1.jpg](https://commons.wikimedia.org/wiki/File:Morelia,_Palacio_de_Justicia_1.jpg) | LBM1948 | CC BY-SA 4.0 |

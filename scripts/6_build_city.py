@@ -1,5 +1,6 @@
 from terrain import *
 from footprints import R
+from infill import infill
 import pickle,shapely,json,time,random
 from shapely.strtree import STRtree
 from PIL import Image,ImageDraw,ImageFilter
@@ -31,6 +32,18 @@ kind=np.where(h>14.5,3,np.where(centro,1,np.where(area>900,2,0)))
 kind=np.where((near<32)&centro&(area>200),4,kind)
 keep=np.where(~drop)[0]
 g=shapely.simplify(shapely.buffer(g,0),.35)
+# buildings that the footprint maps miss in the historic centre
+def open_area(e):
+    t=e.get('tags',{});return t.get('leisure') in('park','garden','pitch','playground') or t.get('place')=='square' or t.get('natural')=='water' or t.get('highway')=='pedestrian' and t.get('area')=='yes' or t.get('amenity')=='parking' or t.get('landuse')in('grass','cemetery')
+own=[g[i] for i in(111582,113244,113284,113308,113271,111578,111586,111585,113267,113152,111714)]+list(rect.values())+[shapely.box(-352.3,122.6,-289.6,256.3),shapely.box(-80,-60,60,60)]
+own+=[shapely.make_valid(shapely.Polygon(ln(e))) for e in E if open_area(e) and 'geometry' in e and len(e['geometry'])>3 and e['geometry'][0]==e['geometry'][-1]]
+full=lambda q:shapely.unary_union([shapely.Polygon(k.exterior) for k in shapely.get_parts(q) if k.geom_type=='Polygon'])   # mapped courtyards stay open
+own=[full(q) for q in own]
+gn=[full(q) for q in g[keep] if not q.is_empty and abs(q.centroid.x)<1400 and abs(q.centroid.y)<1100]
+new,nh=infill(E,gn,[shapely.buffer(q,.6) for q in own],(-1150,1150,-700,800))
+print('infill',len(new),'buildings,',round(sum(q.area for q in new)),'m2; mapped in the same area',len([1 for q in gn if abs(q.centroid.x)<1150 and -700<q.centroid.y<800]))
+m0=len(g);g=np.concatenate([g,np.array(new,object)]);na=shapely.area(np.array(new,object));h=np.concatenate([h,np.clip(np.where(na>250,np.minimum(nh,11.5),nh),4.2,14)])
+nk=np.ones(len(new),int);nk[(shapely.distance(np.array(new,object),pl[0])<32)&(na>200)]=4;kind=np.concatenate([kind,nk]);nc=shapely.centroid(np.array(new,object));cx=np.concatenate([cx,shapely.get_x(nc)]);cy=np.concatenate([cy,shapely.get_y(nc)]);keep=np.concatenate([keep,np.arange(m0,len(g))])
 C=500;chunk=((cy[keep]-NY0)//C).astype(int)*100+((cx[keep]-NX0)//C).astype(int);keep=keep[np.argsort(chunk,kind='stable')]
 K=[];HH=[];Zs=[];NR=[];RL=[];P=[];ch={};polys=[]
 for i in keep:
@@ -138,7 +151,10 @@ def add(x,y,k,s,force=False):
     if not force and bl[int((NY1-y)/r),int((x-NX0)/r)]:return
     TR.append((round(x*4),round(y*4),k,int(np.clip(s*100,30,250))))
 for e in E:
-    if e.get('tags',{}).get('natural')=='tree': x,y=xy(e['lon'],e['lat']);add(x,y,0,rng.uniform(.8,1.3))
+    if e.get('tags',{}).get('natural')=='tree':
+        x,y=xy(e['lon'],e['lat'])
+        if 280<x<361 and -101<y<-34: continue   # clipped laurels of Plaza Valladolid, part of its model
+        add(x,y,0,rng.uniform(.8,1.3))
 nosm=len(TR)
 for k,p,t in AR:
     if k not in('park','wood','cem','plaza'):continue

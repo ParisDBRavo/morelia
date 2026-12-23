@@ -2,7 +2,7 @@
 
 **[Open the live site](https://parisdbravo.github.io/morelia/)**
 
-A 3D map of Morelia, Michoacán, that runs in the browser: 151,142 buildings on their real streets and terrain, with the city's landmarks modelled in Blender. You can fly over it, walk through it or follow a guided tour, and change the time of day.
+A 3D map of Morelia, Michoacán, that runs in the browser: 153,285 buildings on their real streets and terrain, with the city's landmarks modelled in Blender. You can fly over it, walk through it or follow a guided tour, and change the time of day.
 
 The cathedral has the most detail. Its reliefs, saints, coats of arms and doors are carved figure by figure.
 
@@ -36,13 +36,14 @@ You need Python 3 with `numpy`, `pillow`, `shapely`, `scipy`, `duckdb` and `rast
    python scripts/8_pack.py
    ```
 
-2. The numbered scripts, `1_` to `8_`, rebuild the city from its sources, in that order. The OpenStreetMap extract comes from `scripts/osm_query.txt`, run on an Overpass server and saved as `data/osm.json`.
+2. The numbered scripts, `1_` to `8_`, rebuild the city from its sources, in that order (`6_` uses `infill.py`). The OpenStreetMap extract comes from `scripts/osm_query.txt`, run on an Overpass server and saved as `data/osm.json`.
 
 `scripts/preview_reliefs.py` renders the cathedral carvings on their own.
 
 ## How accurate it is
 
 - Streets, building outlines and terrain come from map data. Most building heights are estimates from satellite images.
+- The footprint maps miss many buildings in the historic centre. `scripts/infill.py` adds about 2,100 where the satellite heights show one standing: the height is measured, but the plot lines and courtyards are guesses.
 - The landmarks were modelled by eye from photographs, not scanned or surveyed.
 - The cathedral reliefs follow the subjects and layout seen in the photographs, but individual figures are an interpretation. The Virgin of Guadalupe on the east door and the coats of arms follow clear photographs. The Saint Joseph relief on the west door is the least certain.
 - Ordinary houses have generated façades.

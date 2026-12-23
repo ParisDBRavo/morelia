@@ -564,11 +564,48 @@ def kiosco():
         for t in range(6): p,q=pi*t/6,pi*(t+1)/6;f=lambda u:((x+x2)/2+(x2-x)/2*math.cos(u),(y+y2)/2+(y2-y)/2*math.cos(u),5.0+.75*math.sin(u));limb(b,'iron',f(p),f(q),.035,.035,4)
     b.lathe('iron',0,0,[(6.8,6.0),(6.8,6.35),(2.9,7.35),(2.9,7.5)],8,pi/8,False);b.lathe('wood',0,0,[(6.7,6.0),(.01,6.3)],8,pi/8,False);b.dome('blanco',0,0,7.45,2.75,1.9,24);[limb(b,'cement',(2.76*math.cos(t*pi/18)*math.cos(i*pi/8),2.76*math.cos(t*pi/18)*math.sin(i*pi/8),7.45+1.91*math.sin(t*pi/18)),(2.76*math.cos((t+1)*pi/18)*math.cos(i*pi/8),2.76*math.cos((t+1)*pi/18)*math.sin(i*pi/8),7.45+1.91*math.sin((t+1)*pi/18)),.05,.05,4) for i in range(16) for t in range(9)]
     b.lathe('iron',0,0,[(.3,9.3),(.12,9.6),(.2,9.8),(.03,10.1),(.03,11.6)],8);b.box('iron',0,0,10.9,1.1,.05,.06);return b
-W={k:globals()[k] for k in('catedral','sanagustin','sanfrancisco','sanjose','compania','monjas','santarosa','guadalupe','gobierno','clavijero','virrey','museo','justicia','nicolas','federal','artesanias','tarascas','kiosco')}
+def plazasf():   # Plaza Valladolid: sloping stone paving, the octagonal fountain with its iron cross, clipped laurels, lamps and benches
+    b=B();D=PAL['plazasf'];MATS['piso']=((.36,.31,.28),.95,0);up=.16
+    for c in D['cells']: b.poly('piso',[(x,y,z+up) for x,y,z in c])
+    e=D['edge']
+    for p,q in zip(e,e[1:]+e[:1]): b.poly('trim',[(p[0],p[1],p[2]-.5),(q[0],q[1],q[2]-.5),(q[0],q[1],q[2]+up),(p[0],p[1],p[2]+up)])
+    with b.at(-4.7,-.5,.05):
+        r8=pi/8
+        b.lathe('trim',0,0,[(6.9,-.5),(6.9,.22),(6.3,.22),(6.3,.4),(5.75,.4)],8,r8,False)
+        b.lathe('cantera',0,0,[(5.75,.3),(5.75,.55),(5.5,.62),(5.42,1.15),(5.55,1.22),(5.75,1.3),(5.75,1.48),(5.0,1.48),(5.0,.5)],8,r8,False)
+        for i in range(8):   # framed panels on each side of the basin
+            t=i*pi/4;R_=5.42*math.cos(r8)
+            with b.at(R_*math.cos(t),R_*math.sin(t),0,t-pi/2): [b.box('trim',s*.98,.05,.66,1.55,.12,.44) for s in(-1,1)];b.box('trim',0,.09,.58,.24,.2,.62)
+            t+=r8;b.lathe('trim',5.5*math.cos(t),5.5*math.sin(t),[(.26,.5),(.26,1.3)],6)
+        b.lathe('water',0,0,[(5.02,1.3),(.01,1.3)],8,r8)
+        b.lathe('cantera',0,0,[(1.15,.6),(1.15,1.7),(.95,1.78),(.8,2.0),(.52,2.3),(.62,2.8),(.86,3.15),(.62,3.3),(.7,3.42)],16)
+        b.lathe('cantera',0,0,[(.7,3.42),(1.5,3.62),(2.15,4.0),(2.4,4.3),(2.5,4.34),(2.5,4.52),(2.25,4.52),(2.1,4.4)],8,r8,False);b.lathe('water',0,0,[(2.24,4.46),(.01,4.46)],8,r8)
+        b.lathe('cantera',0,0,[(.5,4.3),(.42,4.75),(.3,4.95),(.4,5.3),(.52,5.55),(.36,5.65)],12)
+        b.lathe('cantera',0,0,[(.36,5.65),(.95,5.85),(1.35,6.2),(1.48,6.35),(1.48,6.5),(1.3,6.5),(1.25,6.4)],8,r8,False);b.lathe('water',0,0,[(1.3,6.45),(.01,6.45)],8,r8)
+        b.lathe('cantera',0,0,[(.32,6.4),(.26,6.8),(.5,7.1),(.58,7.35),(.3,7.55),(.2,7.75),(.34,7.95),(.3,8.15),(.05,8.3)],12)
+        b.box('iron',0,0,8.2,.06,.06,1.7);b.box('iron',0,0,9.18,.06,1.3,.06)   # cross faces the church and the street
+        for s in(-1,1): ball(b,'iron',0,s*.68,9.21,.1,6);[limb(b,'iron',(0,s*.1,9.21+v*.1),(0,s*.34,9.21+v*.34),.02,.02,4) for v in(-1,1)];limb(b,'iron',(0,s*.5,9.05),(0,s*.5,9.37),.02,.02,4)
+        ball(b,'iron',0,0,9.95,.1,6);limb(b,'iron',(0,-.16,9.75),(0,.16,9.75),.02,.02,4)
+        for r,z0,z1,n in((2.42,4.5,1.3,16),(1.42,6.48,4.5,8)):   # falling water
+            for i in range(n): t=i*2*pi/n+r8;limb(b,'jet',(r*math.cos(t),r*math.sin(t),z0),((r+.32)*math.cos(t),(r+.32)*math.sin(t),z1),.03,.05,4)
+    for x,y,z in D['trees']:   # laurels clipped into rounded blocks
+        z+=up;b.box('trim',x,y,z-.1,1.7,1.7,.34);b.lathe('wood',x,y,[(.14,z),(.1,z+2.1)],7);b.lathe('hedge',x,y,[(.9,z+1.7),(1.5,z+1.85),(1.62,z+2.2),(1.62,z+3.5),(1.45,z+3.85),(.8,z+4.05),(.01,z+4.1)],16,0,True)
+    for x,y,z in D['lamps']:
+        z+=up;b.lathe('iron',x,y,[(.3,z),(.26,z+.5),(.12,z+.7),(.08,z+3.2),(.13,z+3.3),(.06,z+3.45),(.05,z+6.2)],8)
+        for s in(-1,1):
+            P=[(x+s*(.75-.75*math.cos(t)),y,z+6.2+.62*math.sin(t)) for t in(0,.5,1.,1.57,2.1,2.6)];[limb(b,'iron',p,q,.035,.035,5) for p,q in zip(P,P[1:])]
+            qx=P[-1][0];b.lathe('iron',qx,y,[(.05,z+6.5),(.3,z+6.3),(.32,z+6.2)],8);b.lathe('dial',qx,y,[(.24,z+6.22),(.2,z+5.98),(.01,z+5.92)],8)
+    gzl=lambda x,y:min(D['cells'],key=lambda c:(c[0][0]+1.5-x)**2+(c[0][1]+1.5-y)**2)[0][2]
+    for x in(-27,-14,3,17,29):
+        for y,s in((26,-1),(-25,1)):
+            z=gzl(x,y)+up;b.box('trim',x,y,z+.42,2.3,.6,.12);[b.box('cantera',x+k*.8,y,z-.1,.3,.5,.54) for k in(-1,1)]
+    for y in range(-26,30,4): z=gzl(-35.3,y)+up;b.lathe('cantera',-35.3,y,[(.26,z-.1),(.22,z+.6),(.27,z+.66),(.2,z+.82),(.01,z+.9)],8)   # stone bollards on the street side
+    return b
+W={k:globals()[k] for k in('catedral','sanagustin','sanfrancisco','sanjose','compania','monjas','santarosa','guadalupe','gobierno','clavijero','virrey','museo','justicia','nicolas','federal','artesanias','tarascas','kiosco','plazasf')}
 # camera (position, target, lens) placed roughly where the reference photo was taken
 CAM={'catedral':((-62,112,14),(3,20,26),30),'sanagustin':((-68,-14,2),(-14,0,14),30),'sanfrancisco':((-95,24,5),(-20,-6,14),34),'sanjose':((-85,8,3),(-10,0,20),30),'compania':((80,-46,6),(5,0,13),34),
 'monjas':((36,-46,4),(-6,0,15),24),'santarosa':((22,-42,3),(-2,0,9),26),'guadalupe':((-78,8,3),(-20,-6,14),30),'gobierno':((-40,-34,3),(-2,0,7),26),'clavijero':((26,-52,4),(-4,-10,9),24),'virrey':((34,32,3),(0,0,7),24),'museo':((30,26,2),(2,-6,6),24),
-'justicia':((3,42,3),(-1,0,8),30),'nicolas':((-40,-40,3),(-4,4,7),24),'federal':((52,-24,3),(8,0,8),24),'artesanias':((-52,-10,6),(0,-2,5),30),'tarascas':((11,13,4.5),(0,0,3.6),35),'kiosco':((14,16,4),(0,0,5),35)}
+'justicia':((3,42,3),(-1,0,8),30),'nicolas':((-40,-40,3),(-4,4,7),24),'federal':((52,-24,3),(8,0,8),24),'artesanias':((-52,-10,6),(0,-2,5),30),'tarascas':((11,13,4.5),(0,0,3.6),35),'kiosco':((14,16,4),(0,0,5),35),'plazasf':((-30,-16,3.2),(6,3,3),26)}
 if __name__=='__main__':
     for k in sys.argv[sys.argv.index('--')+1:]:
         bpy.ops.wm.read_factory_settings(use_empty=True);random.seed(4);b=W[k]();b.obj(k)

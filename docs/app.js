@@ -22,14 +22,14 @@ const PLACES = [
   { id: 'clavijero', n: 'Palacio Clavijero', x: -300, y: 150, top: 32, cam: [-262, 40, 172], look: [-300, 4, 144], t: 'El colegio de los jesuitas y, junto a él, el templo de la Compañía, hoy biblioteca.' },
   { id: 'rosas', n: 'Las Rosas', x: -283, y: 285, top: 28, cam: [-205, 40, 205], look: [-287, 6, 272], t: 'El templo de Santa Rosa y el jardín frente al conservatorio.' },
   { id: 'sanjose', n: 'San José', x: 385, y: 340, top: 42, cam: [285, 42, 400], look: [385, 14, 338], t: 'Templo de dos torres, sobre una de las partes altas del centro.' },
-  { id: 'sanfrancisco', n: 'San Francisco', x: 385, y: -65, top: 40, cam: [290, 24, -92], look: [372, 11, -68], t: 'El templo franciscano y su convento, hoy Casa de las Artesanías.' },
+  { id: 'sanfrancisco', n: 'San Francisco', x: 385, y: -65, top: 40, cam: [272, 17, -92], look: [350, 5, -61], t: 'El templo franciscano y su convento, hoy Casa de las Artesanías, frente a la Plaza Valladolid y su fuente.' },
   { id: 'monjas', n: 'Las Monjas', x: 420, y: 72, top: 40, cam: [474, 20, 26], look: [412, 11, 70], t: 'Dos portadas gemelas sobre la avenida Madero, junto al Palacio Federal.' },
   { id: 'guadalupe', n: 'Santuario de Guadalupe', x: 1552, y: -159, top: 38, cam: [1445, 40, -95], look: [1545, 11, -160], t: 'Remata la Calzada de San Diego, al final del acueducto.' },
   { id: 'bosque', n: 'Bosque Cuauhtémoc', x: 1240, y: -430, top: 20, cam: [1010, 95, -640], look: [1270, 0, -400], t: 'El parque arbolado junto al acueducto.' },
   { id: 'planetario', n: 'Planetario', x: 945, y: -1932, top: 26, cam: [830, 55, -1810], look: [945, 6, -1932], t: 'El domo blanco del centro de convenciones, al sur.' },
   { id: 'estadio', n: 'Estadio Morelos', x: -4325, y: 1826, top: 45, cam: [-4080, 120, 1590], look: [-4325, 5, 1826], t: 'La casa del fútbol, al poniente de la ciudad.' },
 ];
-const MODELS = [['catedral', 0, 0], ['acueducto', 0, 0, 0, true], ['tarascas', 1034, 60.5], ['villalongin', 1002, 103], ['kiosco', -142.5, 12], ['sanagustin', -107.5, -167], ['sanjose', 384, 340], ['compania', -328, 108.5],
+const MODELS = [['catedral', 0, 0], ['acueducto', 0, 0, 0, true], ['tarascas', 1034, 60.5], ['villalongin', 1002, 103], ['kiosco', -142.5, 12], ['plazasf', 320, -68], ['sanagustin', -107.5, -167], ['sanjose', 384, 340], ['compania', -328, 108.5],
   ['sanfrancisco', 387.5, -59], ['monjas', 410.8, 67], ['guadalupe', 1552, -159], ['santarosa', -283.7, 279.4], ['estadio_vc', 2541, -225, 54.6], ['estadio_morelos', -4325, 1826, 79], ['planetario', 945, -1932],
   ['gobierno', 24.3, 77.9], ['virrey', -218, 64.6], ['museo', -215.8, -48.8], ['justicia', -177.3, -47.5], ['nicolas', -262, 82], ['federal', 480, 67], ['artesanias', 361.9, -83.5], ['clavijero', -290.6, 157]];
 
@@ -58,7 +58,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.Sh
     gl_FragColor=vec4(clamp(c,0.,60.),1.);}`,
 })); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x806858, 1); sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096); sun.shadow.normalBias = .6; sun.shadow.bias = -.0002; scene.add(sun, sun.target, hemi);
-scene.fog = new THREE.FogExp2(0xffffff, .00006);
+scene.fog = new THREE.Fog(0xffffff, 800, 3000);
 const pm = new THREE.PMREMGenerator(R), envS = new THREE.Scene(), gnd = new THREE.Mesh(new THREE.CircleGeometry(25000, 48).rotateX(-Math.PI / 2).translate(0, -200, 0), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false })); envS.add(gnd); let envT = null, hour = 17.7, envHour = -9; const sunDir = V(0, 1, 0);
 const KEY = [ // sun height (deg), zenith, horizon, sun colour, sun power, ambient, night, exposure
   [-14, 0x0a1130, 0x2a2f52, 0x9fb4ea, .55, .85, 1, 1.0], [-5, 0x1a2c5e, 0x8e6c80, 0xb49ab4, .4, .85, .85, 1.0], [0, 0x3a5a9c, 0xf29a62, 0xff9550, 1.3, 1.05, .38, 1.0], [7, 0x4a7cc4, 0xf5c79a, 0xffbe84, 3.4, 1.15, .04, .95], [22, 0x3a76c8, 0xc6d8e4, 0xffe2be, 4.1, 1.2, 0, .86], [90, 0x2a68c0, 0xb4d0e6, 0xfff4e2, 4.3, 1.2, 0, .80]];
@@ -69,14 +69,14 @@ function setHour(h) {
   const u = sky.material.uniforms; u.top.value.copy(col(1)); u.hor.value.copy(col(2)); u.sunC.value.copy(col(3)); u.sun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
   sunDir.copy(u.sun.value); if (e < 1) { if (e < -4) sunDir.set(-.45, .75, -.5); else sunDir.y = Math.max(sunDir.y, .05); sunDir.normalize(); }
   sun.color.copy(u.sunC.value); sun.intensity = mix(4); hemi.intensity = mix(5) * .75; hemi.color.copy(u.top.value).lerp(u.hor.value, .6); { const l = hemi.color.r * .3 + hemi.color.g * .59 + hemi.color.b * .11; hemi.color.lerp(ca.setRGB(l * 1.12, l, l * .86), .6); const g = u.hor.value, m = g.r * .3 + g.g * .59 + g.b * .11; gnd.material.color.setRGB(m * .78, m * .6, m * .48); } hemi.groundColor.setHex(0x8a6a58).multiplyScalar(.75); U.night.value = mix(6); R.toneMappingExposure = mix(7);
-  scene.fog.color.copy(u.hor.value).lerp(u.top.value, .22); bloom.strength = .16 + U.night.value * .38; bloom.threshold = .95 - U.night.value * .3;
+  scene.fog.color.copy(u.hor.value).lerp(u.top.value, .06); bloom.strength = .16 + U.night.value * .38; bloom.threshold = .95 - U.night.value * .3;
   if (Math.abs(h - envHour) > .24) { envHour = h; envS.add(sky); const o = envT; envT = pm.fromScene(envS, 0, 1, 40000); scene.add(sky); scene.environment = envT.texture; scene.environmentIntensity = .38; o?.dispose(); }
   const m = Math.round(h * 60); $('hl').textContent = String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); $('hour').value = h; $('hour').setAttribute('aria-valuetext', $('hl').textContent);
 }
 
 // ---------- loading
 // Binary files travel as base64 text in pack/*.json, because the host serves .bin and .glb only to signed-in viewers.
-const FILES = ['pack/terrain.json', 'pack/buildings.json', 'pack/roads.json', 'pack/trees.json', 'data/city.json', 'data/ground.jpg', 'data/centro.jpg'], TOTAL = 17307716;
+const FILES = ['pack/terrain.json', 'pack/buildings.json', 'pack/roads.json', 'pack/trees.json', 'data/city.json', 'data/ground.jpg', 'data/centro.jpg'], TOTAL = 17460878;
 const unpack = buf => { const L = JSON.parse(new TextDecoder().decode(buf)).map(b => Uint8Array.from(atob(b), c => c.charCodeAt(0))); return new Response(new Blob(L).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }; let got = 0; const say = t => $('msg').textContent = t;
 async function grab(f) { const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); const rd = r.body.getReader(), L = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; got += value.length; $('bar').style.width = Math.min(70, got / TOTAL * 70) + '%'; } const o = new Uint8Array(n); let k = 0; for (const a of L) { o.set(a, k); k += a.length; } return f.startsWith('pack/') ? unpack(o.buffer) : o.buffer; }
 const tex = async b => { const t = new THREE.Texture(await createImageBitmap(new Blob([b], { type: 'image/jpeg' }), { imageOrientation: 'flipY' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
@@ -151,7 +151,7 @@ function setMode(m) {
   else if (m === 'fly' && !fly) ctl.enabled = true;
 }
 const HELP = { fly: coarse ? 'Un dedo mueve, dos dedos giran y acercan' : 'Arrastra para moverte, clic derecho para girar, rueda para acercar, WASD para volar', walk: coarse ? 'Arrastra para mirar y mantén Avanzar para caminar' : 'WASD o flechas para caminar, Shift para correr, arrastra para mirar', tour: 'Recorrido por los lugares de la ciudad. Toca la vista para detenerlo' };
-const SOLID = [[-27, 27, -43, 35], [-126, -89, -175, -159], [360, 409, 328, 352], [-350, -306, 99, 118], [362, 413, -67, -51], [372, 451, 70, 85], [1521, 1583, -168, -150], [-305, -261, 279, 291], [1026.5, 1041.5, 53, 68], [995, 1009, 96, 110], [-148, -137, 6, 18], [355, 372, 346, 358], [355, 373, 321, 332], [2, 48, 78, 167], [-243, -193, 39, 65], [-231, -201, -85, -48], [-194, -156, -84, -47], [-284, -239, 82, 173], [441, 516, 67, 154], [362, 403, -102, -66], [-352, -290, 123, 185], [-335, -290, 185, 256]];
+const SOLID = [[309.6, 321, -74.2, -62.8], [-27, 27, -43, 35], [-126, -89, -175, -159], [360, 409, 328, 352], [-350, -306, 99, 118], [362, 413, -67, -51], [372, 451, 70, 85], [1521, 1583, -168, -150], [-305, -261, 279, 291], [1026.5, 1041.5, 53, 68], [995, 1009, 96, 110], [-148, -137, 6, 18], [355, 372, 346, 358], [355, 373, 321, 332], [2, 48, 78, 167], [-243, -193, 39, 65], [-231, -201, -85, -48], [-194, -156, -84, -47], [-284, -239, 82, 173], [441, 516, 67, 154], [362, 403, -102, -66], [-352, -290, 123, 185], [-335, -290, 185, 256]];
 const solid = (x, y) => SOLID.some(s => x > s[0] - .5 && x < s[1] + .5 && y > s[2] - .5 && y < s[3] + .5) || B.hit(x, y) !== null;
 addEventListener('keydown', e => { if (e.target.matches?.('input') || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if ('wasdqe'.includes(k) || k.startsWith('arrow') || k === 'shift') { keys.add(k); if (k.startsWith('arrow') && !e.target.closest?.('button')) e.preventDefault(); if (k !== 'shift') halt(); } });
 addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') keys.delete('shift'); }); addEventListener('blur', () => keys.clear());
@@ -195,15 +195,26 @@ let level = 0, win = 0, winT = 0, warm = 0, bad = 0;
 function lighter() { level++; q = Math.max(.4, q * .8); if (level === 2) for (const t of [comp.renderTarget1, comp.renderTarget2]) t.samples = 0; if (level === 3) bloom.enabled = false; size(); }
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.25, raw); last = t; if (document.hidden) return; step(dt);
-  if (raw > .6 || (warm += raw) < 4) return; win++; winT += raw; if (winT > 1.5) { slow = winT / win; win = winT = 0; bad = slow > .036 ? bad + 1 : 0; if (bad > 1 && level < 5) { lighter(); bad = 0; warm = 3; } }
+  if (raw > .6 || queue.length || (warm += raw) < 4) return; win++; winT += raw; if (winT > 1.5) { slow = winT / win; win = winT = 0; bad = slow > .036 ? bad + 1 : 0; if (bad > 1 && level < 5) { lighter(); bad = 0; warm = 3; } }
+}
+// how far one can see: about 2 km in the street, more from above, never past what has been built so far. What the haze hides is not drawn
+let haze = 1500; const hidden = [], queue = [];
+function veil(c, alt, dt) {
+  const gap = k => Math.hypot(k.x - c.x, k.z - c.z) - k.r; let far = Math.min(16000, 2000 + alt * 11) * (level > 2 ? .65 : 1);
+  if (queue.length) {
+    const t0 = performance.now(); let best;
+    do { best = 0; for (let i = 1; i < queue.length; i++) if (gap(queue[i]) < gap(queue[best])) best = i; hidden.push(B.build(queue.splice(best, 1)[0].c)); } while (queue.length && performance.now() - t0 < 5);
+    let near = 1e9; for (const k of queue) near = Math.min(near, gap(k)); far = Math.min(far, Math.max(900, near));
+  }
+  haze += (far - haze) * Math.min(1, dt * (far < haze ? 6 : 1.5)); scene.fog.far = haze; scene.fog.near = haze * .28; for (const k of hidden) k.o.visible = gap(k) < haze;
 }
 function step(dt) {
   U.time.value += dt; U.show.value = shows > 0 ? 1 : 0; if (auto !== null) { const d = auto - hour; if (Math.abs(d) < .03) { setHour(auto); auto = null; } else setHour(hour + d * Math.min(1, dt * 1.6) + Math.sign(d) * .004); }
-  for (let k = Math.ceil(dt / .05), i = 0; i < k; i++) move(dt / k); const c = cam.position, alt = Math.max(1, c.y - groundAt(c.x, -c.z)); cam.near = Math.min(12, Math.max(.25, alt * .035)); cam.updateProjectionMatrix(); sky.position.copy(c); scene.fog.density = .000062;
+  for (let k = Math.ceil(dt / .05), i = 0; i < k; i++) move(dt / k); const c = cam.position, alt = Math.max(1, c.y - groundAt(c.x, -c.z)); cam.near = Math.min(12, Math.max(.25, alt * .035)); cam.updateProjectionMatrix(); sky.position.copy(c); veil(c, alt, dt);
   cam.getWorldDirection(tv); const reach = mode === 'walk' ? 70 : Math.min(900, Math.max(60, cam.position.distanceTo(ctl.target) * .9)), sz = mode === 'walk' ? 150 : Math.min(1500, Math.max(130, reach * 1.25)); foc.copy(c).addScaledVector(tv, reach); foc.y = groundAt(foc.x, -foc.z);
   const sc = sun.shadow.camera; if (Math.abs(sc.right - sz) > sz * .08) { sc.left = sc.bottom = -sz; sc.right = sc.top = sz; sc.near = 10; sc.far = 6000; sc.updateProjectionMatrix(); sun.shadow.normalBias = sz / 420; }
   const st = sz / 512 * 4; foc.set(Math.round(foc.x / st) * st, foc.y, Math.round(foc.z / st) * st); sun.target.position.copy(foc); sun.position.copy(foc).addScaledVector(sunDir, 2600);
-  if (T) T.lod(c, coarse ? 160 : 330 * q * q); const low = alt < 420; traffic?.step(dt, foc, low ? 480 : 1500, U.night.value, alt < 1600); walkers?.step(dt, foc, 170, 0, alt < 220); fireworks(dt);
+  if (T) T.lod(c, coarse ? 160 : 330 * q * q, haze); const low = alt < 420; traffic?.step(dt, foc, low ? 480 : 1500, U.night.value, alt < 1600); walkers?.step(dt, foc, 170, 0, alt < 220); fireworks(dt);
   if (++tick % 20 === 0) { B?.updateTanks(foc.x, -foc.z, alt < 500); if (mode === 'walk' && W) $('street').textContent = W.name(walk.x, -walk.z); $('street').hidden = mode !== 'walk' || !$('street').textContent; }
   R.shadowMap.needsUpdate = tick % (level > 2 ? 4 : 2) === 0; tags(); comp.render(dt);
 }
@@ -211,15 +222,17 @@ window.__app = { cam, ctl, place, PLACES, setHour, step, setMode, R, scene, walk
 
 (async () => {
   try {
-    size(); say('Descargando calles y edificios'); const packs = MODELS.map(m => grab('pack/' + m[0] + '.json')); const [ter, bl, rd, tr, js, g1, g2] = await Promise.all(FILES.map(grab)), meta = JSON.parse(new TextDecoder().decode(js));
+    size(); say('Descargando calles y edificios'); const away = m => Math.hypot(m[1], m[2]) > 1300, model = ([n, x, y, a = 0, abs], b) => b.then(b => gl.parseAsync(b, '')).then(o => { const m = dressModel(o.scene); m.position.set(x, abs ? 0 : groundAt(x, y), -y); m.rotation.y = a * Math.PI / 180; scene.add(still(m)); if (!abs) hidden.push({ o: m, x, z: -y, r: 160 }); }), file = m => grab('pack/' + m[0] + '.json');
+    const gl = new GLTFLoader(), first = MODELS.filter(m => !away(m)), packs = first.map(file); const [ter, bl, rd, tr, js, g1, g2] = await Promise.all(FILES.map(grab)), meta = JSON.parse(new TextDecoder().decode(js));
     say('Levantando el terreno'); const [t1, t2] = await Promise.all([tex(g1), tex(g2)]); scene.add(still(buildTerrain(ter, t1, t2, meta.centro))); setHour(hour);
     B = new Buildings(bl, meta); scene.add(still(B.group)); cam.position.copy(world([230, 165, 420])); ctl.target.copy(world([0, 22, 0])); cam.lookAt(ctl.target);
-    const gl = new GLTFLoader(), jobs = MODELS.map(([n, x, y, a = 0, abs], i) => packs[i].then(b => gl.parseAsync(b, '')).then(o => { const m = dressModel(o.scene); m.position.set(x, abs ? 0 : groundAt(x, y), -y); m.rotation.y = a * Math.PI / 180; scene.add(still(m)); }));
-    W = new Roads(rd, meta.roads, meta.names); await rest(); W.build(); scene.add(still(W.group)); await rest(); T = new Trees(tr, meta.trees); scene.add(still(T.group)); await Promise.all(jobs);
+    const jobs = first.map((m, i) => model(m, packs[i]));
+    W = new Roads(rd, meta.roads, meta.names); await rest(); W.build(); scene.add(still(W.group)); hidden.push(...W.tiles); await rest(); T = new Trees(tr, meta.trees); scene.add(still(T.group)); await Promise.all(jobs);
     const order = meta.chunks.slice().sort((a, b) => Math.hypot(a[0] - 14, a[1] - 11) - Math.hypot(b[0] - 14, b[1] - 11)); let k = 0, n = 0, t0 = performance.now();
-    for (const c of order) { B.build(c); n += c[3]; if (performance.now() - t0 > 40) { $('bar').style.width = 70 + 30 * ++k / k * n / meta.n + '%'; say(n.toLocaleString('es-MX') + ' edificios en pie'); await rest(); t0 = performance.now(); } }
+    const start = order.filter(c => Math.hypot(c[0] - 14, c[1] - 11) < 4.6), all = start.reduce((s, c) => s + c[3], 0); for (const c of order.slice(start.length)) queue.push({ c, x: meta.x0 + (c[0] + .5) * meta.C, z: -(meta.y0 + (c[1] + .5) * meta.C), r: meta.C * .75 });
+    for (const c of start) { hidden.push(B.build(c)); n += c[3]; if (performance.now() - t0 > 40) { $('bar').style.width = 70 + 30 * n / all + '%'; say(n.toLocaleString('es-MX') + ' edificios en pie'); await rest(); t0 = performance.now(); } }
     traffic = new Movers([CAR, VAN], coarse ? 200 : 520, [0, 1, 2, 3], 9, 1, [[0xe9e7e2, 0xb9bcc0, 0x2a2c30, 0x8c1c1c, 0x23406b, 0x6e7176, 0xd8d4cc], [0xffffff, 0xf4efe4, 0xe8ecf0]], true);
     walkers = new Movers([MAN], coarse ? 80 : 240, [3, 4, 6, 7, 0, 1, 2], 1.25, -1, [[0xc94f3d, 0xe8e2d4, 0x3d5a80, 0x2d2f36, 0xd9a441, 0x5b8c5a, 0xb56576, 0x8d99ae]], false);
-    $('count').textContent = meta.n.toLocaleString('es-MX'); document.body.classList.add('ready'); setTimeout(() => $('load').remove(), 900); setMode('fly'); if (soft) { lighter(); lighter(); lighter(); $('gpu').hidden = false; } place(PLACES[0], 4); last = performance.now(); requestAnimationFrame(frame);
+    $('count').textContent = meta.n.toLocaleString('es-MX'); document.body.classList.add('ready'); setTimeout(() => $('load').remove(), 900); setMode('fly'); if (soft) { lighter(); lighter(); lighter(); $('gpu').hidden = false; } place(PLACES[0], 4); last = performance.now(); requestAnimationFrame(frame); for (const m of MODELS.filter(away)) await model(m, file(m)); // the far landmarks arrive while one is already looking around
   } catch (e) { console.error(e); say('No se pudo cargar la ciudad. Recarga la página; si sigue igual, prueba en una computadora con aceleración gráfica.'); }
 })();

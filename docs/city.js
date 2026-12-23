@@ -20,6 +20,15 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float box1(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}`;
 
 // Adds world position and custom colour code to a standard material.
+// haze: clear nearby, fully closed at fogFar, except that the ground and the hills keep a faint outline beyond it
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogDepth=length(mvPosition.xyz);\n#endif';
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+float fogFactor=smoothstep(fogNear,fogFar,vFogDepth);
+#ifdef FARLAND
+fogFactor*=1.-.16*smoothstep(fogFar,fogFar*2.5,vFogDepth);
+#endif
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+#endif`;
 function patch(mat, key, { vert = '', vmain = '', frag = '', color = '', rough = '', emis = '', norm = '' }, uniforms = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uNight: U.night, uTime: U.time, uShow: U.show }, uniforms);
@@ -50,7 +59,7 @@ export function buildTerrain(buf, tex, texC, ct) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals();
   const m = patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }), 'terrain', {
-    frag: 'uniform sampler2D tC;uniform vec4 uC;',
+    frag: '\n#define FARLAND\nuniform sampler2D tC;uniform vec4 uC;',
     color: `vec2 q=vec2((vW.x-uC.x)/(uC.y-uC.x),(-vW.z-uC.z)/(uC.w-uC.z));
       vec2 e=min(q,1.-q);float k=smoothstep(0.,.02,min(e.x,e.y));
       if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tC,q).rgb,k);
@@ -67,7 +76,7 @@ export function buildTerrain(buf, tex, texC, ct) {
     if (i < fx - 1 && j < fy - 1 && !(x >= X0 && x < X1 && y >= Y0 && y < Y1)) fi.push(k, k + 1, k + fx + 1, k, k + fx + 1, k + fx);
   }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.BufferAttribute(fc, 3)); fg.setIndex(fi); fg.computeVertexNormals();
-  const far = new THREE.Mesh(fg, patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'far', { color: 'float n=vn(vW.xz*.012)*.5+vn(vW.xz*.05)*.3+vn(vW.xz*.2)*.2;diffuseColor.rgb*=.72+n*.56;' }));
+  const far = new THREE.Mesh(fg, patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'far', { frag: '\n#define FARLAND\n', color: 'float n=vn(vW.xz*.012)*.5+vn(vW.xz*.05)*.3+vn(vW.xz*.2)*.2;diffuseColor.rgb*=.72+n*.56;' }));
   // skirt hides hairline gaps between the two grids
   const ring = []; for (let i = 0; i < NX; i++) ring.push(i); for (let j = 1; j < NY; j++) ring.push(j * NX + NX - 1); for (let i = NX - 2; i >= 0; i--) ring.push((NY - 1) * NX + i); for (let j = NY - 2; j >= 0; j--) ring.push(j * NX);
   const sp = [], si = []; ring.forEach((k, n) => { sp.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], P[k * 3], P[k * 3 + 1] - 25, P[k * 3 + 2]); if (n) { const o = n * 2; si.push(o - 2, o - 1, o, o, o - 1, o + 1); } });
@@ -171,7 +180,7 @@ export class Buildings {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 4)); g.setAttribute('a', new THREE.BufferAttribute(A, 4)); g.setAttribute('w', new THREE.BufferAttribute(L_, 2)); g.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (lo + hi) / 2, 0), C * 4 * .85 + (hi - lo) / 2);
-    const m = new THREE.Mesh(g, wallMat); m.scale.set(.25, .1, .25); m.position.set(ox, 0, -oy); m.castShadow = m.receiveShadow = true; m.updateMatrixWorld(); m.matrixAutoUpdate = false; this.group.add(m);
+    const m = new THREE.Mesh(g, wallMat); m.scale.set(.25, .1, .25); m.position.set(ox, 0, -oy); m.castShadow = m.receiveShadow = true; m.updateMatrixWorld(); m.matrixAutoUpdate = false; this.group.add(m); return { o: m, x: ox, z: -oy, r: C * .75 };
   }
   // water tanks on the roofs, only near the viewer
   updateTanks(x, y, on) {
@@ -215,7 +224,7 @@ export class Roads {
   constructor(buf, [n, pts], names) {
     this.m = new Int16Array(buf, 0, n * 5); this.p = new Int16Array(buf, n * 10, pts * 2); this.o = new Uint32Array(n + 1); this.n = n; this.names = names;
     for (let i = 0; i < n; i++) this.o[i + 1] = this.o[i] + this.m[i * 5];
-    this.group = new THREE.Group(); this.len = new Float32Array(n); this.ends = new Map(); this.cells = new Map();
+    this.group = new THREE.Group(); this.tiles = []; this.len = new Float32Array(n); this.ends = new Map(); this.cells = new Map();
     for (let i = 0; i < n; i++) {
       let L = 0; for (let k = this.o[i]; k < this.o[i + 1]; k++) { const x = this.p[k * 2], y = this.p[k * 2 + 1]; if (k > this.o[i]) L += Math.hypot(x - this.p[k * 2 - 2], y - this.p[k * 2 - 1]) / 4; const c = (x >> 9) + ',' + (y >> 9); (this.cells.get(c) || this.cells.set(c, []).get(c)).push(i); }
       this.len[i] = L; for (const e of [0, 1]) { const k = e ? this.o[i + 1] - 1 : this.o[i], q = this.p[k * 2] + ',' + this.p[k * 2 + 1]; (this.ends.get(q) || this.ends.set(q, []).get(q)).push([i, e]); }
@@ -239,7 +248,7 @@ export class Roads {
       });
     };
     for (let i = 0; i < this.n; i++) { const k = this.kind(i), w = this.width(i); if (k <= 4) strip(i, w + 3.6, .10, 's'); strip(i, w, k <= 4 ? .20 - k * .012 : .07 + (8 - k) * .01, 'r'); }
-    for (const t of T.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.P, 3)); g.setAttribute('b', new THREE.Float32BufferAttribute(t.B, 4)); const nn = new Int8Array(t.P.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 127; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3, true)); g.setIndex(t.I); const m = new THREE.Mesh(g, t.layer === 's' ? side : road); m.receiveShadow = true; m.renderOrder = t.layer === 's' ? 1 : 2; m.matrixAutoUpdate = false; this.group.add(m); }
+    for (const t of T.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.P, 3)); g.setAttribute('b', new THREE.Float32BufferAttribute(t.B, 4)); const nn = new Int8Array(t.P.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 127; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3, true)); g.setIndex(t.I); const m = new THREE.Mesh(g, t.layer === 's' ? side : road); m.receiveShadow = true; m.renderOrder = t.layer === 's' ? 1 : 2; m.matrixAutoUpdate = false; g.computeBoundingSphere(); const s = g.boundingSphere; this.tiles.push({ o: m, x: s.center.x, z: s.center.z, r: s.radius }); this.group.add(m); }
   }
 }
 
@@ -290,8 +299,8 @@ export class Trees {
       delete b.kinds; b.near.visible = false; this.group.add(b.near, b.far); this.blocks.push(b);
     }
   }
-  lod(p, R) { for (const b of this.blocks) {
-      const far = Math.hypot(b.x - p.x, b.z - p.z, p.y * .7) - 710 > R * 3; b.far.visible = far; b.near.visible = !far; if (far) continue;
+  lod(p, R, D) { for (const b of this.blocks) {
+      const far = Math.hypot(b.x - p.x, b.z - p.z, p.y * .7) - 710 > R * 3; b.far.visible = far && Math.hypot(b.x - p.x, b.z - p.z) - 710 < D; b.near.visible = !far; if (far) continue;
       for (const t of b.cells) { const d = Math.hypot(t.x - p.x, t.z - p.z, p.y * .7), k = d < R ? 0 : d < R * 3 ? 1 : 2; t.m.geometry = t.G[k]; t.m.castShadow = t.m.receiveShadow = k < 2; }
     }
   }
@@ -301,7 +310,8 @@ export class Trees {
 export function dressModel(root) {
   root.traverse(o => {
     if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const n = o.material.name, m = o.material;
-    if (n === 'cantera' || n === 'trim' || n === 'mamp') m.color.multiply(new THREE.Color(1.12, .97, .9)); const stone = ['cantera', 'trim', 'plaster', 'mamp', 'gris', 'gtrim', 'relief', 'talla', 'tallac'].includes(n);
+    if (n === 'cantera' || n === 'trim' || n === 'mamp') m.color.multiply(new THREE.Color(1.12, .97, .9)); if (n === 'piso') { patch(m, 'piso', { color: `vec2 q=vW.xz/vec2(.9,.6);float r=floor(q.y),x=q.x+mod(r,2.)*.5+.3*h21(vec2(r,3.)),fw=max(fwidth(q.x),fwidth(q.y));float j=min(step(.035,fract(x)),step(.05,fract(q.y)));diffuseColor.rgb*=mix(1.,mix(.55,1.,j)*(.72+.56*h21(vec2(floor(x),r))),1.-smoothstep(.08,.5,fw));diffuseColor.rgb*=.8+.4*(vn(vW.xz*.3)*.6+vn(vW.xz*2.3)*.4);`, emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.62,.32)*.22;' }); o.castShadow = false; }
+    const stone = ['cantera', 'trim', 'plaster', 'mamp', 'gris', 'gtrim', 'relief', 'talla', 'tallac'].includes(n);
     if (stone) patch(m, 'st-' + n, {
       color: `vec3 n=cross(dFdx(vW),dFdy(vW));n/=max(length(n),1e-12);float u=abs(n.y)>.6?vW.x:dot(vW.xz,vec2(-n.z,n.x)),v=abs(n.y)>.6?vW.z:vW.y,fw=max(fwidth(u),fwidth(v));
         ${n === 'mamp' ? 'u+=.35*vn(vec2(u,v)*1.3);v+=.3*vn(vec2(v,u)*1.1);' : ''}float row=floor(v/.5),k=u/${n === 'mamp' ? '.62' : '1.05'}+mod(row,2.)*.5;float j=min(step(.02,fract(k)),step(.045,fract(v/.5)));
