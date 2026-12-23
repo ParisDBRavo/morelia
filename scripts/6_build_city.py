@@ -13,6 +13,7 @@ g=shapely.make_valid(shapely.from_wkb(gb));area=shapely.area(g);c=shapely.centro
 rect={k:shapely.box(r[0],r[2],r[1],r[3]) for k,r in R.items()}
 drop=np.zeros(len(g),bool);drop[[111582,113244,113284,113308,113271,111578,111586,111585,113267,113152,111714]]=True;drop|=(np.hypot(cx+142.5,cy-12)<4)&(area<160)
 for r in rect.values(): drop|=shapely.area(shapely.intersection(g,r))>.55*np.maximum(area,1)
+import zoo;drop|=shapely.area(shapely.intersection(g,zoo.ZOO))>.5*np.maximum(area,1);drop|=shapely.intersects(g,shapely.box(-342,-2056,-312,-2005))   # the zoo has its own model
 drop|=(area<9)|(cx<NX0+30)|(cx>NX1-30)|(cy<NY0+150)|(cy>NY1-60)
 # keep generic neighbours out of the modelled fronts
 Q=shapely.box
@@ -77,6 +78,7 @@ for e in E:
     if one and k<2 : wd*=.72
     try: wd=max(wd,min(22,int(t['lanes'])*3.2)) if k<4 else wd
     except: pass
+    if k==7 and w=='footway' and zoo.ZOO.contains(l.interpolate(.5,normalized=True)): wd=4.6
     nm=t.get('name','')
     if nm and nm not in ni: ni[nm]=len(names);names.append(nm)
     RM.append([len(p),k,round(wd*10),int(one),ni.get(nm,-1)]);RP.append(p)
@@ -134,7 +136,7 @@ def tex(x0,x1,y0,y1,w,q,fn,fine):
     a=np.asarray(im).astype(float);a=a+rng.normal(0,4,(hh,w,1));Image.fromarray(np.clip(a,0,255).astype('u1')).save(fn,quality=q)
     print(fn,w,hh)
 tex(NX0,NX1,NY0,NY1,4096,80,'docs/data/ground.jpg',False)
-CT=(-1100,2900,-900,900);tex(*CT,4096,84,'docs/data/centro.jpg',True);meta['centro']=CT
+CT=(-1100,2900,-900,900);tex(*CT,4096,84,'docs/data/centro.jpg',True);meta['centro']=CT;meta['zoologico']=zoo.ground('docs/data/zoo.jpg');meta['zoo']=zoo.shapes()
 print('tex',time.time()-t0)
 # ---- trees
 r=2.;mw,mh=int((NX1-NX0)/r),int((NY1-NY0)/r);bl=Image.new('L',(mw,mh),0);d=ImageDraw.Draw(bl);T=lambda p,:[((x-NX0)/r,(NY1-y)/r) for x,y in p]
@@ -145,9 +147,11 @@ for k,p,t in AR:
 for q in R.values(): d.rectangle([*T([(q[0]-5,q[3]+5)])[0],*T([(q[1]+5,q[2]-5)])[0]],fill=1)
 d.line(T([p for e in E if e['id']==182798189 for p in ln(e)]),fill=1,width=9)
 for cx_,cy_,rr in((1034,60,24),(1002,103,12),(-144,5,9),(0,70,45),(1021,82,16)):d.ellipse([*T([(cx_-rr,cy_+rr)])[0],*T([(cx_+rr,cy_-rr)])[0]],fill=1)
+for q in zoo.enclosures(): d.polygon(T(q[1].exterior.coords),fill=1)
 bl=np.asarray(bl);TR=[]
 def add(x,y,k,s,force=False):
     if not(NX0+10<x<NX1-10 and NY0+10<y<NY1-10):return
+    if -350<x<-312 and -2050<y<-2012:return   # keep the zoo entrance in view
     if not force and bl[int((NY1-y)/r),int((x-NX0)/r)]:return
     TR.append((round(x*4),round(y*4),k,int(np.clip(s*100,30,250))))
 for e in E:
@@ -156,6 +160,10 @@ for e in E:
         if 280<x<361 and -101<y<-34: continue   # clipped laurels of Plaza Valladolid, part of its model
         add(x,y,0,rng.uniform(.8,1.3))
 nosm=len(TR)
+for x,y,hh_ in zoo.layout()[2]:   # zoo: trees where the canopy map shows them, at their measured height
+    if hh_<14 or rng.random()<.5: add(x,y,rng.choice([0,0,0,0,0,0,2,2,1]),hh_/7.8*rng.uniform(.95,1.12),True)
+    else: add(x,y,3,hh_/14.6*rng.uniform(.95,1.15),True)
+print('zoo trees',len(TR)-nosm)
 for k,p,t in AR:
     if k not in('park','wood','cem','plaza'):continue
     P_=shapely.Polygon(p).buffer(0)

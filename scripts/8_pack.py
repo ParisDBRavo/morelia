@@ -35,6 +35,6 @@ for f in glob.glob('data/bin/*.bin')+glob.glob('models/*.glb'):
     b=gzip.compress(b,9,mtime=0);n=os.path.basename(f).split('.')[0]
     L=[base64.b64encode(b[i:i+N]).decode() for i in range(0,len(b),N)]
     open(f'docs/pack/{n}.json','w',newline='\n').write('[\n'+',\n'.join(json.dumps(x) for x in L)+'\n]')
-t=sum(os.path.getsize(f) for f in glob.glob('docs/pack/*')+['docs/data/city.json','docs/data/ground.jpg','docs/data/centro.jpg'])
+t=sum(os.path.getsize(f) for f in glob.glob('docs/pack/*')+['docs/data/city.json','docs/data/ground.jpg','docs/data/centro.jpg','docs/data/zoo.jpg'])
 s=open('docs/app.js',encoding='utf8').read();s,k=re.subn(r'TOTAL = \d+',f'TOTAL = {t}',s);assert k==1;open('docs/app.js','w',encoding='utf8',newline='\n').write(s)
 print('largest rounding %.2f mm'%(worst*1000),'| pack+data MB',round(t/1e6,2),'| catedral MB',os.path.getsize('docs/pack/catedral.json')/1e6)

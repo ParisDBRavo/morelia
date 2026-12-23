@@ -601,11 +601,12 @@ def plazasf():   # Plaza Valladolid: sloping stone paving, the octagonal fountai
             z=gzl(x,y)+up;b.box('trim',x,y,z+.42,2.3,.6,.12);[b.box('cantera',x+k*.8,y,z-.1,.3,.5,.54) for k in(-1,1)]
     for y in range(-26,30,4): z=gzl(-35.3,y)+up;b.lathe('cantera',-35.3,y,[(.26,z-.1),(.22,z+.6),(.27,z+.66),(.2,z+.82),(.01,z+.9)],8)   # stone bollards on the street side
     return b
-W={k:globals()[k] for k in('catedral','sanagustin','sanfrancisco','sanjose','compania','monjas','santarosa','guadalupe','gobierno','clavijero','virrey','museo','justicia','nicolas','federal','artesanias','tarascas','kiosco','plazasf')}
+exec(open('scripts/zoo_model.py',encoding='utf8').read())
+W={k:globals()[k] for k in('catedral','sanagustin','sanfrancisco','sanjose','compania','monjas','santarosa','guadalupe','gobierno','clavijero','virrey','museo','justicia','nicolas','federal','artesanias','tarascas','kiosco','plazasf','zoo','zooloco','zoocoche')}
 # camera (position, target, lens) placed roughly where the reference photo was taken
 CAM={'catedral':((-62,112,14),(3,20,26),30),'sanagustin':((-68,-14,2),(-14,0,14),30),'sanfrancisco':((-95,24,5),(-20,-6,14),34),'sanjose':((-85,8,3),(-10,0,20),30),'compania':((80,-46,6),(5,0,13),34),
 'monjas':((36,-46,4),(-6,0,15),24),'santarosa':((22,-42,3),(-2,0,9),26),'guadalupe':((-78,8,3),(-20,-6,14),30),'gobierno':((-40,-34,3),(-2,0,7),26),'clavijero':((26,-52,4),(-4,-10,9),24),'virrey':((34,32,3),(0,0,7),24),'museo':((30,26,2),(2,-6,6),24),
-'justicia':((3,42,3),(-1,0,8),30),'nicolas':((-40,-40,3),(-4,4,7),24),'federal':((52,-24,3),(8,0,8),24),'artesanias':((-52,-10,6),(0,-2,5),30),'tarascas':((11,13,4.5),(0,0,3.6),35),'kiosco':((14,16,4),(0,0,5),35),'plazasf':((-30,-16,3.2),(6,3,3),26)}
+'justicia':((3,42,3),(-1,0,8),30),'nicolas':((-40,-40,3),(-4,4,7),24),'federal':((52,-24,3),(8,0,8),24),'artesanias':((-52,-10,6),(0,-2,5),30),'tarascas':((11,13,4.5),(0,0,3.6),35),'kiosco':((14,16,4),(0,0,5),35),'plazasf':((-30,-16,3.2),(6,3,3),26),'zoo':((-190,-200,-1),(-150,-202,1),24),'zooloco':((5,-4,2.2),(0,0,1),35),'zoocoche':((5,-4,2.2),(0,0,1),35)}
 if __name__=='__main__':
     for k in sys.argv[sys.argv.index('--')+1:]:
         bpy.ops.wm.read_factory_settings(use_empty=True);random.seed(4);b=W[k]();b.obj(k)

@@ -13,6 +13,10 @@ Z0=float(raw(0,0)[0])
 NX0,NX1,NY0,NY1,S=-7200,6600,-5400,4800,30
 gx=np.arange(NX0,NX1+1,S);gy=np.arange(NY0,NY1+1,S)
 GX,GY=np.meshgrid(gx,gy);G=raw(GX.ravel(),GY.ravel()).reshape(GX.shape)-Z0
+# the zoo lake is level: the elevation data tilts it by four metres
+LAKE_Z=-10.8;_L=[(-190,-2076),(-157,-2072),(-60,-2064),(-34,-2068),(-32,-2090),(-90,-2112),(-126,-2131),(-190,-2143),(-212,-2150),(-240,-2196),(-262,-2203),(-284,-2198),(-284,-2170),(-272,-2110),(-246,-2090)]
+import shapely as _s
+_d=_s.distance(_s.points(GX.ravel(),GY.ravel()),_s.Polygon(_L)).reshape(G.shape);_w=np.clip((_d-34)/60,0,1);_w=_w*_w*(3-2*_w);G=G*_w+LAKE_Z*(1-_w)
 G=np.round(G*10)/10
 def gz(x,y):
     # same triangulation as the browser mesh (diagonal from (0,0) to (1,1))
