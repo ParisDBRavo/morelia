@@ -1,5 +1,7 @@
 # Morelia en 3D
 
+**[Open the live site](https://parisdbravo.github.io/morelia/)**
+
 A 3D map of Morelia, Michoacán, that runs in the browser: 151,142 buildings on their real streets and terrain, with the city's landmarks modelled in Blender. You can fly over it, walk through it or follow a guided tour, and change the time of day.
 
 The cathedral has the most detail. Its reliefs, saints, coats of arms and doors are carved figure by figure.
