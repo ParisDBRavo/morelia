@@ -1,0 +1,11 @@
+# raw and intermediate data: large, and rebuilt by the scripts
+data/*
+!data/bl.json
+!data/pal.json
+# reference photographs belong to their authors; see CREDITS.md
+references/
+work/
+.claude/
+.venv/
+__pycache__/
+*.blend1

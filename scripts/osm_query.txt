@@ -1,0 +1,17 @@
+[out:json][timeout:170];
+(
+ way["highway"](19.655,-101.260,19.745,-101.130);
+ way["natural"="water"](19.655,-101.260,19.745,-101.130);
+ way["waterway"](19.655,-101.260,19.745,-101.130);
+ way["leisure"~"park|garden|pitch|stadium|golf_course"](19.655,-101.260,19.745,-101.130);
+ way["landuse"~"grass|forest|cemetery|recreation_ground"](19.655,-101.260,19.745,-101.130);
+ way["natural"~"wood|scrub"](19.655,-101.260,19.745,-101.130);
+ way["place"="square"](19.655,-101.260,19.745,-101.130);
+ node["natural"="tree"](19.655,-101.260,19.745,-101.130);
+ nwr["historic"](19.655,-101.260,19.745,-101.130);
+ nwr["amenity"="place_of_worship"](19.655,-101.260,19.745,-101.130);
+ nwr["tourism"](19.655,-101.260,19.745,-101.130);
+ way["man_made"](19.655,-101.260,19.745,-101.130);
+ way["bridge"="aqueduct"](19.655,-101.260,19.745,-101.130);
+);
+out geom;
