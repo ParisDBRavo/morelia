@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const U = { night: { value: 0 }, time: { value: 0 }, show: { value: 0 } }; // shared shader uniforms
+export const U = { night: { value: 0 }, time: { value: 0 }, show: { value: 0 }, vela: { value: (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })() }, vbox: { value: new THREE.Vector4(0, 0, 1, 1) } }; // shared shader uniforms
 // Degenerate slivers can yield NaN normals; one such pixel would be spread over the screen by the bloom pass.
 THREE.ShaderChunk.opaque_fragment += '\ngl_FragColor=vec4(min(max(gl_FragColor.rgb,vec3(0.)),vec3(60.)),clamp(gl_FragColor.a,0.,1.));';
 const X0 = -7200, X1 = 6600, Y0 = -5400, Y1 = 4800, S = 30, NX = 461, NY = 341;
@@ -29,9 +29,13 @@ fogFactor*=1.-.16*smoothstep(fogFar,fogFar*2.5,vFogDepth);
 #endif
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
 #endif`;
-function patch(mat, key, { vert = '', vmain = '', frag = '', color = '', rough = '', emis = '', norm = '' }, uniforms = {}) {
+// candlelight of the cemetery, 0 to 1, at a place on the ground
+export const VELA = '\nuniform sampler2D uVela;uniform vec4 uVbox;float vela(vec2 p){vec2 q=(p-uVbox.xy)/(uVbox.zw-uVbox.xy);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 0.;return texture2D(uVela,q).r*(.93+.07*sin(uTime*5.+p.x*.7+p.y*.5));}\n';
+// flower heads: round, each with its own shade, dark in the gaps between them; blends to an even colour far away
+export const FLOR = '\nfloat flor(vec3 p,float d){vec3 c=floor(p),f=fract(p)-.5,j=vec3(h21(c.xy+c.z*3.1),h21(c.yz+c.x*2.3),h21(c.zx+c.y*1.7))-.5;float r=length(f-j*.45);return mix((1.12-.62*smoothstep(.15,.8,r))*(.78+.44*h21(c.xz+c.y*5.)),.92,smoothstep(10.,40.,d));}\n';
+export function patch(mat, key, { vert = '', vmain = '', frag = '', color = '', rough = '', emis = '', norm = '' }, uniforms = {}) {
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNight: U.night, uTime: U.time, uShow: U.show }, uniforms);
+    Object.assign(s.uniforms, { uNight: U.night, uTime: U.time, uShow: U.show, uVela: U.vela, uVbox: U.vbox }, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + vert)
       .replace('#include <project_vertex>', `#include <project_vertex>
       {vec4 w_=vec4(transformed,1.);
@@ -49,7 +53,7 @@ function patch(mat, key, { vert = '', vmain = '', frag = '', color = '', rough =
   return mat;
 }
 
-export function buildTerrain(buf, tex, texC, ct, texZ, zt, texU, ut) {
+export function buildTerrain(buf, tex, texC, ct, texZ, zt, texU, ut, texP, pt) {
   const all = new Int16Array(buf); G = all.subarray(0, NX * NY); const F = all.subarray(NX * NY);
   const P = new Float32Array(NX * NY * 3), uv = new Float32Array(NX * NY * 2), I = [];
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
@@ -59,16 +63,17 @@ export function buildTerrain(buf, tex, texC, ct, texZ, zt, texU, ut) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals();
   const m = patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }), 'terrain', {
-    frag: '\n#define FARLAND\nuniform sampler2D tC,tZ,tU;uniform vec4 uC,uZ,uU;',
+    frag: '\n#define FARLAND\nuniform sampler2D tC,tZ,tU,tP;uniform vec4 uC,uZ,uU,uP;' + VELA,
     color: `vec2 q=vec2((vW.x-uC.x)/(uC.y-uC.x),(-vW.z-uC.z)/(uC.w-uC.z));
       vec2 e=min(q,1.-q);float k=smoothstep(0.,.02,min(e.x,e.y));
       if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tC,q).rgb,k);
       q=vec2((vW.x-uZ.x)/(uZ.y-uZ.x),(-vW.z-uZ.z)/(uZ.w-uZ.z));e=min(q,1.-q);k=smoothstep(0.,.03,min(e.x,e.y));if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tZ,q).rgb,k);
       q=vec2((vW.x-uU.x)/(uU.y-uU.x),(-vW.z-uU.z)/(uU.w-uU.z));e=min(q,1.-q);k=smoothstep(0.,.012,min(e.x,e.y));if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tU,q).rgb,k);
+      q=vec2((vW.x-uP.x)/(uP.y-uP.x),(-vW.z-uP.z)/(uP.w-uP.z));e=min(q,1.-q);k=smoothstep(0.,.012,min(e.x,e.y));if(k>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tP,q).rgb,k);
       float n=vn(vW.xz*1.7)*.5+vn(vW.xz*7.)*.5;float d=1.-smoothstep(60.,400.,length(vViewPosition));
       diffuseColor.rgb*=1.+(n-.5)*.34*d;
-      vec2 lp=(fract(vW.xz/24.)-.5)*24.;emi=uNight*diffuseColor.rgb*vec3(1.,.60,.30)*mix(.24,.10+.75*exp(-dot(lp,lp)/34.),1.-smoothstep(90.,320.,length(vViewPosition)))*exp(-dot(vW.xz,vW.xz)/2.6e6);`,
-  }, { tC: { value: texC }, uC: { value: new THREE.Vector4(...ct) }, tZ: { value: texZ }, uZ: { value: new THREE.Vector4(...zt) }, tU: { value: texU }, uU: { value: new THREE.Vector4(...ut) } });
+      vec2 lp=(fract(vW.xz/24.)-.5)*24.;emi=uNight*diffuseColor.rgb*vec3(1.,.60,.30)*mix(.24,.10+.75*exp(-dot(lp,lp)/34.),1.-smoothstep(90.,320.,length(vViewPosition)))*exp(-dot(vW.xz,vW.xz)/2.6e6)+uNight*diffuseColor.rgb*vec3(1.,.50,.17)*vela(vW.xz)*2.2;`,
+  }, { tC: { value: texC }, uC: { value: new THREE.Vector4(...ct) }, tZ: { value: texZ }, uZ: { value: new THREE.Vector4(...zt) }, tU: { value: texU }, uU: { value: new THREE.Vector4(...ut) }, tP: { value: texP }, uP: { value: new THREE.Vector4(...pt) } });
   const near = new THREE.Mesh(g, m); near.receiveShadow = true;
   // mountains around the city
   const fx = 175, fy = 147, s = 150, x0 = -13200, y0 = -11100, fp = new Float32Array(fx * fy * 3), fi = [], fc = new Float32Array(fx * fy * 3), c = new THREE.Color(), a = new THREE.Color(0x59683a), b = new THREE.Color(0x8c7f55), w = new THREE.Color(0x35472a);
@@ -277,8 +282,8 @@ const lowG = (h, y, r) => radial(tint(new THREE.IcosahedronGeometry(r, 0).scale(
 const rl_ = lowG(.95, 4.8, 3), GEO = [[round, mid(RB, 3.6, .24, 4.6), rl_], [tall, mid(TB, 12, .3, 9.8), lowG(2.2, 9.6, 2.1)], [palm, palm, lowG(.3, 8.6, 2.2)]], KIND = [0, 0, 0, 1, 2];
 const treeMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), 'tree', {
   norm: 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;',
-  vert: 'varying float vT;', vmain: `vT=color.r<0.?1.:0.;`,
-  frag: 'varying float vT;', color: `if(vT>.5)diffuseColor.rgb=vec3(.17,.12,.085);else{float n=vn(vW.xz*3.1+vW.y*2.3)*.55+vn(vW.zy*7.+vW.x)*.45;diffuseColor.rgb*=.68+.64*n;}emi=uNight*diffuseColor.rgb*vec3(1.,.7,.4)*.05;`,
+  vert: 'varying float vT,vH;', vmain: `vT=color.r<0.?1.:0.;vH=vW.y-(modelMatrix*instanceMatrix[3]).y;`,
+  frag: 'varying float vT,vH;' + VELA, color: `if(vT>.5)diffuseColor.rgb=vec3(.17,.12,.085);else{float n=vn(vW.xz*3.1+vW.y*2.3)*.55+vn(vW.zy*7.+vW.x)*.45;diffuseColor.rgb*=.68+.64*n;}emi=uNight*diffuseColor.rgb*(vec3(1.,.7,.4)*.05+vec3(1.,.50,.17)*vela(vW.xz)*exp(-vH*.2)*1.7);`,
 });
 export class Trees {
   constructor(buf, n) {
@@ -334,6 +339,13 @@ export function dressModel(root) {
     else if (n === 'encal') patch(m, 'encal', { color: 'float g=vn(vW.xz*.3+vW.y*.2)*.6+vn(vec2((vW.x+vW.z)*1.7,vW.y*.25))*.4;diffuseColor.rgb*=.86+.2*g;', emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.72,.45)*.05;' });
     else if (n === 'vidrio') patch(m, 'vidrio', { emis: 'totalEmissiveRadiance+=uNight*vec3(1.,.66,.32)*step(.62,h21(floor(vW.xz/4.3)+floor(vW.y/3.7)*7.))*.75;' });
     else if (n === 'reja' || n === 'malla') { m.side = THREE.DoubleSide; o.castShadow = false; patch(m, n, { color: n === 'reja' ? 'float u=fract((abs(dFdx(vW.x))+abs(dFdy(vW.x))>abs(dFdx(vW.z))+abs(dFdy(vW.z))?vW.x:vW.z)*5.5),fw=length(vViewPosition);if(u>.3&&fw<70.||fw>=70.&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))>.3)discard;' : 'vec2 u=fract(vec2(vW.x+vW.z,vW.y)*6.);float fw=length(vViewPosition);if(min(u.x,u.y)>.14&&fw<40.||fw>=40.&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))>.2)discard;' }); }
+    // cemetery: marigolds, cut paper with its pattern of holes, wall of burial niches with flowers in some of them
+    else if (n === 'cempa' || n === 'cempb' || n === 'tercio') patch(m, n, { frag: FLOR, color: 'diffuseColor.rgb*=flor(vW*8.5,length(vViewPosition));', emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.55,.25)*.34;' });
+    else if (n.startsWith('papel')) { m.side = THREE.DoubleSide; patch(m, 'papel', { color: 'float a=(abs(dFdx(vW.x))+abs(dFdy(vW.x))>abs(dFdx(vW.z))+abs(dFdy(vW.z))?vW.x:vW.z)*8.,b=vW.y*8.;vec2 f=fract(vec2(a,b))-.5;if(length(vViewPosition)<45.&&dot(f,f)<.055+.05*h21(floor(vec2(a,b))))discard;', emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.66,.4)*.22;' }); }
+    else if (n === 'nicho') patch(m, 'nicho', { color: 'float a=abs(dFdx(vW.x))+abs(dFdy(vW.x))>abs(dFdx(vW.z))+abs(dFdy(vW.z))?vW.x:vW.z;vec2 g=vec2(a/.86,vW.y/.75),c=floor(g),f=fract(g);float fw=max(fwidth(g.x),fwidth(g.y)),e=step(.07,f.x)*step(.08,f.y),k=1.-smoothstep(.15,.6,fw),r=h21(c);diffuseColor.rgb*=mix(.86,mix(.42,.8+.35*h21(c+7.),e),k);if(r>.45&&f.y<.46&&f.y>.08&&abs(f.x-.5)<.3*vn(f*9.+c)+.1)diffuseColor.rgb=mix(diffuseColor.rgb,r>.8?vec3(.55,.03,.10):vec3(.9,.34,.02),k);', emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.6,.3)*.16;' });
+    else if (n === 'llama') { patch(m, 'llama', { emis: 'totalEmissiveRadiance+=vec3(1.,.5,.14)*(.5+uNight*3.);' }); o.castShadow = false; }
+    else if (n === 'agua') patch(m, 'agua', { rough: 'roughnessFactor=.08+.2*vn(vW.xz*2.+uTime*.6);' });
+    else if (n === 'hueso' || n === 'rosam' || n === 'morado') patch(m, 'pl', { emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.66,.36)*.4;' });
     else if (n === 'letra' || n === 'lona') patch(m, 'pl', { emis: 'totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(1.,.66,.36)*.4;' });
     else if (n === 'gold') { m.emissive.setHex(0x6a4416); m.emissiveIntensity = .5; }
     if (n === 'iron') o.receiveShadow = false; m.needsUpdate = true;

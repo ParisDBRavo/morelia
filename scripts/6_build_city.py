@@ -13,7 +13,7 @@ g=shapely.make_valid(shapely.from_wkb(gb));area=shapely.area(g);c=shapely.centro
 rect={k:shapely.box(r[0],r[2],r[1],r[3]) for k,r in R.items()}
 drop=np.zeros(len(g),bool);drop[[111582,113244,113284,113308,113271,111578,111586,111585,113267,113152,111714]]=True;drop|=(np.hypot(cx+142.5,cy-12)<4)&(area<160)
 for r in rect.values(): drop|=shapely.area(shapely.intersection(g,r))>.55*np.maximum(area,1)
-import zoo;drop|=shapely.area(shapely.intersection(g,zoo.ZOO))>.5*np.maximum(area,1);drop|=shapely.intersects(g,shapely.box(-342,-2056,-312,-2005));import campus;drop|=shapely.area(shapely.intersection(g,campus.CU))>.5*np.maximum(area,1)   # the zoo and the university campus have their own models
+import zoo;drop|=shapely.area(shapely.intersection(g,zoo.ZOO))>.5*np.maximum(area,1);drop|=shapely.intersects(g,shapely.box(-342,-2056,-312,-2005));import panteon;drop|=shapely.intersects(g,panteon.PAN.buffer(-1.5));import campus;drop|=shapely.area(shapely.intersection(g,campus.CU))>.5*np.maximum(area,1)   # the zoo and the university campus have their own models
 drop|=(area<9)|(cx<NX0+30)|(cx>NX1-30)|(cy<NY0+150)|(cy>NY1-60)
 # keep generic neighbours out of the modelled fronts
 Q=shapely.box
@@ -83,7 +83,11 @@ for e in E:
     nm=t.get('name','')
     if nm and nm not in ni: ni[nm]=len(names);names.append(nm)
     RM.append([len(p),k,round(wd*10),int(one),ni.get(nm,-1)]);RP.append(p)
-np.concatenate(RP);r16=np.round(np.concatenate(RP)*4).astype('<i2');M=np.array(RM,'<i2')
+for p in panteon.paths():
+    nm='Cementerio Municipal'
+    if nm not in ni: ni[nm]=len(names);names.append(nm)
+    RM.append([len(p),7,34,0,ni[nm]]);RP.append(p)
+r16=np.round(np.concatenate(RP)*4).astype('<i2');M=np.array(RM,'<i2')
 open('data/bin/roads.bin','wb').write(M.tobytes()+r16.tobytes())
 meta['roads']=[len(M),len(r16)];meta['names']=names
 print('roads',len(M),len(r16),len(names),time.time()-t0)
@@ -137,7 +141,7 @@ def tex(x0,x1,y0,y1,w,q,fn,fine):
     a=np.asarray(im).astype(float);a=a+rng.normal(0,4,(hh,w,1));Image.fromarray(np.clip(a,0,255).astype('u1')).save(fn,quality=q)
     print(fn,w,hh)
 tex(NX0,NX1,NY0,NY1,4096,80,'docs/data/ground.jpg',False)
-CT=(-1100,2900,-900,900);tex(*CT,4096,84,'docs/data/centro.jpg',True);meta['centro']=CT;meta['zoologico']=zoo.ground('docs/data/zoo.jpg');meta['zoo']=zoo.shapes();meta['campus']=campus.ground('docs/data/campus.jpg');meta['solid']=campus.shapes()
+CT=(-1100,2900,-900,900);tex(*CT,4096,84,'docs/data/centro.jpg',True);meta['centro']=CT;meta['zoologico']=zoo.ground('docs/data/zoo.jpg');meta['zoo']=zoo.shapes();meta['campus']=campus.ground('docs/data/campus.jpg');meta['solid']=campus.shapes()+panteon.shapes();meta['panteon']=panteon.ground('docs/data/panteon.jpg');meta['tumbas']=[*panteon.A0,panteon.TH];panteon.pack()
 print('tex',time.time()-t0)
 # ---- trees
 r=2.;mw,mh=int((NX1-NX0)/r),int((NY1-NY0)/r);bl=Image.new('L',(mw,mh),0);d=ImageDraw.Draw(bl);T=lambda p,:[((x-NX0)/r,(NY1-y)/r) for x,y in p]
@@ -170,10 +174,15 @@ for x,y,hh_ in campus.layout()[2]:
     else: add(x,y,3,hh_/14.6*rng.uniform(.95,1.15),True)
     if rng.random()<.05: add(x+2.6,y+1.4,3,rng.uniform(.5,.8),True)   # cypresses between the crowns
 print('campus trees',len(TR)-nz)
+for u,v,hh_ in panteon.trees():   # cemetery: ash, eucalyptus and jacaranda; negative heights are the cypresses along the avenue
+    x,y=panteon.W(u,v)
+    if hh_<0: add(x,y,3,-hh_/14.6,True)
+    elif hh_<13 or rng.random()<.45: add(x,y,rng.choice([0,0,0,0,0,2,1]),max(hh_,4)/7.8*rng.uniform(.92,1.12),True)
+    else: add(x,y,3,hh_/14.6*rng.uniform(.95,1.15),True)
 for k,p,t in AR:
     if k not in('park','wood','cem','plaza'):continue
     P_=shapely.Polygon(p).buffer(0)
-    if P_.is_empty: continue
+    if P_.is_empty or k=='cem' and P_.intersects(panteon.PAN): continue
     nm=t.get('name','');dens={'park':1/170,'wood':1/110,'cem':1/500,'plaza':1/900}[k]
     if 'Cuauht' in nm:dens=1/75
     if nm in('Plaza de Armas','Jardín de las Rosas','Jardín de Villalongín'):dens=1/110
